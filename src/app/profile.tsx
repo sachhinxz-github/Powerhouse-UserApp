@@ -1,12 +1,12 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { View, StyleSheet, ScrollView, Pressable } from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Link } from 'expo-router';
 
 import { ThemedText } from '@/components/themed-text';
 import { Colors, Spacing, MaxContentWidth, BottomTabInset } from '@/constants/theme';
-import { useUserStore } from '@/store/userStore';
+import { useUserStore } from '../store/userStore';
 
 export default function ProfileScreen() {
   const { user, logout } = useUserStore();
@@ -19,7 +19,11 @@ export default function ProfileScreen() {
         
         <View style={styles.header}>
           <View style={styles.avatarContainer}>
-            <MaterialCommunityIcons name="account" size={48} color={Colors.surface} />
+            {user.avatar ? (
+              <Image source={{ uri: user.avatar }} style={styles.profileImage} />
+            ) : (
+              <MaterialCommunityIcons name="account" size={48} color={Colors.surface} />
+            )}
           </View>
           <ThemedText type="heading1" style={{ color: Colors.primary, marginTop: Spacing.md }}>{user.name}</ThemedText>
           <ThemedText type="body" style={{ color: Colors.textMuted }}>{user.email}</ThemedText>
@@ -107,6 +111,11 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.2,
     shadowRadius: 8,
     elevation: 4,
+    overflow: 'hidden',
+  },
+  profileImage: {
+    width: '100%',
+    height: '100%',
   },
   statsContainer: {
     flexDirection: 'row',

@@ -1,23 +1,61 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { StyleSheet, View, ScrollView, Pressable } from 'react-native';
+import { StyleSheet, View, ScrollView, Pressable, ActivityIndicator, Image, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
 
 import { ThemedText } from '@/components/themed-text';
 import { Colors, Spacing, MaxContentWidth, Layout } from '@/constants/theme';
+import { getWorkoutById, Workout } from '../../services/firestore';
 
-const WORKOUT_DB: Record<string, any> = {
-  '1': { title: 'Full Body HIIT', duration: '45 min', type: 'Cardio', exercises: ['Burpees', 'Jump Squats', 'Mountain Climbers'] },
-  '2': { title: 'Upper Body Strength', duration: '60 min', type: 'Strength', exercises: ['Bench Press', 'Pull-ups', 'Overhead Press'] },
-  '3': { title: 'Core Crusher', duration: '30 min', type: 'Core', exercises: ['Plank', 'Crunches', 'Leg Raises'] },
-  '4': { title: 'Recovery Yoga', duration: '45 min', type: 'Flexibility', exercises: ['Downward Dog', 'Childs Pose', 'Cobra'] },
+const getIconForType = (type: string) => {
+  if (type.toLowerCase().includes('cardio') || type.toLowerCase().includes('hiit') || type.toLowerCase().includes('intensity')) return '🏃‍♂️';
+  if (type.toLowerCase().includes('strength') || type.toLowerCase().includes('pump')) return '🏋️‍♂️';
+  if (type.toLowerCase().includes('yoga') || type.toLowerCase().includes('core') || type.toLowerCase().includes('flexibility')) return '🧘‍♀️';
+  return '🦾';
 };
 
 export default function WorkoutDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  
+  const [workout, setWorkout] = useState<Workout | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  const workout = WORKOUT_DB[id ?? '1'] || WORKOUT_DB['1'];
+  useEffect(() => {
+    const fetchWorkout = async () => {
+      if (id) {
+        try {
+          const data = await getWorkoutById(id);
+          setWorkout(data);
+        } catch (error) {
+          console.error("Failed to load workout:", error);
+        } finally {
+          setLoading(false);
+        }
+      }
+    };
+    fetchWorkout();
+  }, [id]);
+
+  if (loading) {
+    return (
+      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+        <ActivityIndicator size="large" color={Colors.primary} />
+      </View>
+    );
+  }
+
+  if (!workout) {
+    return (
+      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+        <ThemedText type="body" style={{ color: Colors.textMuted }}>Workout not found.</ThemedText>
+        <Pressable style={styles.startButton} onPress={() => router.back()}>
+           <ThemedText type="heading3" style={{ color: Colors.surface, paddingHorizontal: Spacing.xl }}>Go Back</ThemedText>
+        </Pressable>
+      </View>
+    );
+  }
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: Spacing.xl }}>
@@ -32,26 +70,44 @@ export default function WorkoutDetailScreen() {
           <View style={{ width: 28 }} />
         </View>
 
+        {/* Image Header */}
+        {workout.image && (
+          <Image source={{ uri: workout.image }} style={styles.heroImage} />
+        )}
+
         {/* Info */}
         <View style={styles.infoCard}>
           <View style={styles.infoRow}>
-            <MaterialCommunityIcons name="clock-outline" size={24} color={Colors.primary} />
+            <Text style={{ fontSize: 24 }}>⏱️</Text>
             <ThemedText type="defaultSemiBold" style={{ color: Colors.primary, marginLeft: Spacing.sm }}>
               {workout.duration}
             </ThemedText>
           </View>
           <View style={styles.infoRow}>
-            <MaterialCommunityIcons name="dumbbell" size={24} color={Colors.primary} />
+            <Text style={{ fontSize: 24 }}>{getIconForType(workout.type)}</Text>
             <ThemedText type="defaultSemiBold" style={{ color: Colors.primary, marginLeft: Spacing.sm }}>
               {workout.type}
             </ThemedText>
           </View>
+          <View style={styles.infoRow}>
+            <Text style={{ fontSize: 24 }}>🔥</Text>
+            <ThemedText type="defaultSemiBold" style={{ color: Colors.primary, marginLeft: Spacing.sm }}>
+              {workout.calories}
+            </ThemedText>
+          </View>
         </View>
+
+        {/* Description */}
+        {workout.description && (
+          <ThemedText type="body" style={{ color: Colors.textMuted, marginBottom: Spacing.xl }}>
+            {workout.description}
+          </ThemedText>
+        )}
 
         {/* Exercises */}
         <ThemedText type="heading3" style={styles.sectionTitle}>Workout Plan</ThemedText>
         
-        {workout.exercises.map((exercise: string, index: number) => (
+        {workout.exercises && workout.exercises.map((exercise: string, index: number) => (
           <View key={index} style={styles.exerciseCard}>
             <View style={styles.exerciseIndex}>
               <ThemedText type="smallBold" style={{ color: Colors.surface }}>{index + 1}</ThemedText>
@@ -91,6 +147,12 @@ const styles = StyleSheet.create({
   },
   backBtn: {
     padding: Spacing.xs,
+  },
+  heroImage: {
+    width: '100%',
+    height: 200,
+    borderRadius: Layout.radius.lg,
+    marginBottom: Spacing.xl,
   },
   infoCard: {
     flexDirection: 'row',

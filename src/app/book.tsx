@@ -1,59 +1,120 @@
+import React, { useEffect, useState } from 'react';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { StyleSheet, View, ScrollView, Pressable, Alert } from 'react-native';
+import { StyleSheet, View, ScrollView, Pressable, Alert, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import Animated, { FadeInUp, Layout } from 'react-native-reanimated';
+import { LinearGradient } from 'expo-linear-gradient';
 
 import { ThemedText } from '@/components/themed-text';
-import { Colors, Spacing, MaxContentWidth, Layout } from '@/constants/theme';
+import { Colors, Spacing, MaxContentWidth, Layout as ThemeLayout } from '@/constants/theme';
+import { getClasses, bookClass, GymClass } from '../services/firestore';
+import { useUserStore } from '../store/userStore';
 
 export default function BookScreen() {
   const router = useRouter();
+  const { user } = useUserStore();
+  const [classes, setClasses] = useState<GymClass[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [bookingClassId, setBookingClassId] = useState<string | null>(null);
 
-  const handleBook = (className: string) => {
-    alert(`Successfully booked ${className}!`);
-    router.back();
+  useEffect(() => {
+    const fetchClasses = async () => {
+      try {
+        const data = await getClasses();
+        setClasses(data);
+      } catch (error) {
+        console.error('Error fetching classes:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchClasses();
+  }, []);
+
+  const handleBook = async (classItem: GymClass) => {
+    if (!user) return;
+    setBookingClassId(classItem.id || null);
+    try {
+      await bookClass(user.id, classItem.id!);
+      alert(`Successfully booked ${classItem.title}!`);
+      router.back();
+    } catch (error: any) {
+      alert(error.message);
+    } finally {
+      setBookingClassId(null);
+    }
+  };
+
+  const getIconForType = (type: string) => {
+    switch (type) {
+      case 'Yoga': return 'yoga';
+      case 'Cardio': return 'run';
+      case 'Strength': return 'weight-lifter';
+      case 'CrossFit': return 'human-handsdown';
+      default: return 'dumbbell';
+    }
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: Spacing.xl }}>
-      <SafeAreaView style={styles.safeArea}>
-        
-        {/* Header */}
-        <View style={styles.header}>
-          <Pressable onPress={() => router.back()} style={styles.backBtn}>
-            <MaterialCommunityIcons name="arrow-left" size={28} color={Colors.primary} />
-          </Pressable>
-          <ThemedText type="heading2" style={{ color: Colors.primary }}>Book a Class</ThemedText>
-          <View style={{ width: 28 }} />
-        </View>
-
-        <ThemedText type="heading3" style={styles.dateHeader}>Today, Oct 25</ThemedText>
-
-        {[
-          { id: 1, name: 'Sunrise Yoga', time: '06:00 AM', duration: '60 Min', slots: 5, icon: 'yoga' },
-          { id: 2, name: 'HIIT Cardio', time: '08:00 AM', duration: '45 Min', slots: 2, icon: 'run' },
-          { id: 3, name: 'Power Lifting', time: '12:00 PM', duration: '60 Min', slots: 8, icon: 'weight-lifter' },
-          { id: 4, name: 'Zumba Core', time: '06:00 PM', duration: '45 Min', slots: 15, icon: 'human-handsdown' },
-        ].map((item) => (
-          <View key={item.id} style={styles.classCard}>
-            <View style={styles.classIcon}>
-              <MaterialCommunityIcons name={item.icon as any} size={28} color={Colors.surface} />
-            </View>
-            <View style={styles.classDetails}>
-              <ThemedText type="defaultSemiBold" style={{ color: Colors.primary }}>{item.name}</ThemedText>
-              <ThemedText type="small" style={{ color: Colors.textMuted }}>{item.time} • {item.duration}</ThemedText>
-              <ThemedText type="caption" style={{ color: Colors.expiringAmber, marginTop: Spacing.xs }}>
-                {item.slots} spots left
-              </ThemedText>
-            </View>
-            <Pressable style={styles.bookBtn} onPress={() => handleBook(item.name)}>
-              <ThemedText type="smallBold" style={{ color: Colors.surface }}>Book</ThemedText>
+    <LinearGradient colors={[Colors.background, '#ffffff', '#E491C922']} style={styles.container}>
+      <ScrollView contentContainerStyle={{ paddingBottom: Spacing.xl }}>
+        <SafeAreaView style={styles.safeArea}>
+          
+          {/* Header */}
+          <View style={styles.header}>
+            <Pressable onPress={() => router.back()} style={styles.backBtn}>
+              <MaterialCommunityIcons name="arrow-left" size={28} color={Colors.primary} />
             </Pressable>
+            <ThemedText type="heading2" style={{ color: Colors.primary }}>Book a Class</ThemedText>
+            <View style={{ width: 28 }} />
           </View>
-        ))}
 
-      </SafeAreaView>
-    </ScrollView>
+          <ThemedText type="heading3" style={styles.dateHeader}>Today's Schedule</ThemedText>
+
+          {loading ? (
+            <ActivityIndicator size="large" color={Colors.accent} style={{ marginTop: Spacing.xl }} />
+          ) : (
+            classes.map((item, index) => (
+              <Animated.View 
+                key={item.id} 
+                entering={FadeInUp.delay(index * 100).springify()}
+                layout={Layout.springify()}
+                style={styles.classCard}
+              >
+                <View style={styles.classIcon}>
+                  <MaterialCommunityIcons name={getIconForType(item.type) as any} size={28} color={Colors.surface} />
+                </View>
+                <View style={styles.classDetails}>
+                  <ThemedText type="defaultSemiBold" style={{ color: Colors.primary }}>{item.title}</ThemedText>
+                  <ThemedText type="small" style={{ color: Colors.textMuted }}>{item.time} • Instructor: {item.instructor}</ThemedText>
+                  <ThemedText type="caption" style={{ color: Colors.expiringAmber, marginTop: Spacing.xs }}>
+                    {item.totalSpots - item.spots} spots left
+                  </ThemedText>
+                </View>
+                <Pressable 
+                  style={[
+                    styles.bookBtn, 
+                    (item.totalSpots - item.spots <= 0 || bookingClassId === item.id) && styles.bookBtnDisabled
+                  ]} 
+                  onPress={() => handleBook(item)}
+                  disabled={item.totalSpots - item.spots <= 0 || bookingClassId === item.id}
+                >
+                  {bookingClassId === item.id ? (
+                    <ActivityIndicator size="small" color={Colors.surface} />
+                  ) : (
+                    <ThemedText type="smallBold" style={{ color: Colors.surface }}>
+                      {item.totalSpots - item.spots <= 0 ? 'Full' : 'Book'}
+                    </ThemedText>
+                  )}
+                </Pressable>
+              </Animated.View>
+            ))
+          )}
+
+        </SafeAreaView>
+      </ScrollView>
+    </LinearGradient>
   );
 }
 
@@ -88,7 +149,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: Colors.surface,
     padding: Spacing.lg,
-    borderRadius: Layout.radius.lg,
+    borderRadius: ThemeLayout.radius.lg,
     marginBottom: Spacing.sm,
     borderWidth: 1,
     borderColor: Colors.border,
@@ -114,6 +175,11 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.accent,
     paddingVertical: Spacing.sm,
     paddingHorizontal: Spacing.md,
-    borderRadius: Layout.radius.full,
+    borderRadius: ThemeLayout.radius.full,
+    minWidth: 80,
+    alignItems: 'center',
+  },
+  bookBtnDisabled: {
+    backgroundColor: Colors.textMuted,
   },
 });

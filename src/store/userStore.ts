@@ -1,9 +1,14 @@
 import { create } from 'zustand';
+import { onAuthStateChanged, signOut as firebaseSignOut, User as FirebaseUser, Unsubscribe } from 'firebase/auth';
+import { auth } from '../services/firebaseConfig';
+import { getUserProfile, saveUserProfile, UserProfile } from '../services/firestore';
 
 export interface User {
   id: string;
   name: string;
   email: string;
+  phone?: string;
+  address?: string;
   membershipPlan: string;
   membershipExpiry: string;
   avatar: string | null;
@@ -12,36 +17,85 @@ export interface User {
 interface UserState {
   user: User | null;
   isLoggedIn: boolean;
-  login: (email: string) => void;
-  logout: () => void;
+  isLoading: boolean;
+  initAuthListener: () => Unsubscribe;
+  setUser: (user: FirebaseUser | null) => Promise<void>;
+  updateUser: (data: Partial<User>) => Promise<void>;
+  logout: () => Promise<void>;
 }
 
-const dummyUser: User = {
-  id: 'u123',
-  name: 'Sachin',
-  email: 'sachin@example.com',
-  membershipPlan: 'Pro Membership',
-  membershipExpiry: 'Oct 25, 2026',
-  avatar: null,
-};
-
 export const useUserStore = create<UserState>((set) => ({
-  user: dummyUser, // Start logged in with dummy user
-  isLoggedIn: true,
-  login: (email: string) => {
-    // Dummy login logic
-    set({
-      user: {
-        ...dummyUser,
-        email,
-      },
-      isLoggedIn: true,
-    });
+  user: null,
+  isLoggedIn: false,
+  isLoading: true,
+  
+  setUser: async (firebaseUser: FirebaseUser | null) => {
+    try {
+      if (firebaseUser) {
+        let profile = await getUserProfile(firebaseUser.uid);
+        
+        if (!profile) {
+          // If it's a new user, create a default profile in Firestore
+          profile = {
+            id: firebaseUser.uid,
+            name: firebaseUser.displayName || 'Gym Member',
+            email: firebaseUser.email || '',
+            membershipPlan: 'Basic Membership',
+            membershipExpiry: 'N/A',
+            avatar: firebaseUser.photoURL,
+          };
+          await saveUserProfile(firebaseUser.uid, profile);
+        }
+
+        set({
+          user: profile,
+          isLoggedIn: true,
+          isLoading: false,
+        });
+      } else {
+        set({
+          user: null,
+          isLoggedIn: false,
+          isLoading: false,
+        });
+      }
+    } catch (error) {
+      console.error('Error fetching user profile:', error);
+      // Fallback state so the app doesn't stay stuck on a blank screen
+      set({
+        user: null,
+        isLoggedIn: false,
+        isLoading: false,
+      });
+    }
   },
-  logout: () => {
-    set({
-      user: null,
-      isLoggedIn: false,
+
+  initAuthListener: () => {
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      await useUserStore.getState().setUser(firebaseUser);
     });
+    return unsubscribe;
+  },
+
+  updateUser: async (data: Partial<User>) => {
+    const currentUser = useUserStore.getState().user;
+    if (!currentUser) return;
+    
+    const updatedUser = { ...currentUser, ...data };
+    set({ user: updatedUser });
+    
+    try {
+      await saveUserProfile(currentUser.id, updatedUser);
+    } catch (error) {
+      console.error('Failed to update user profile in Firestore:', error);
+    }
+  },
+
+  logout: async () => {
+    try {
+      await firebaseSignOut(auth);
+    } catch (error) {
+      console.error('Logout failed', error);
+    }
   },
 }));
