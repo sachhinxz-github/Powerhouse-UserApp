@@ -8,29 +8,34 @@ import { LinearGradient } from 'expo-linear-gradient';
 
 import { ThemedText } from '@/components/themed-text';
 import { Colors, Spacing, MaxContentWidth, Layout as ThemeLayout } from '@/constants/theme';
-import { getClasses, bookClass, GymClass } from '../services/firestore';
+import { getClasses, bookClass, GymClass, getUserBookings } from '../services/firestore';
 import { useUserStore } from '../store/userStore';
 
 export default function BookScreen() {
   const router = useRouter();
   const { user } = useUserStore();
   const [classes, setClasses] = useState<GymClass[]>([]);
+  const [bookedClassIds, setBookedClassIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [bookingClassId, setBookingClassId] = useState<string | null>(null);
 
   useEffect(() => {
-    const fetchClasses = async () => {
+    const fetchClassesAndBookings = async () => {
       try {
-        const data = await getClasses();
-        setClasses(data);
+        const [classesData, bookingsData] = await Promise.all([
+          getClasses(),
+          user ? getUserBookings(user.id) : Promise.resolve([])
+        ]);
+        setClasses(classesData);
+        setBookedClassIds(new Set(bookingsData.map(b => b.classId)));
       } catch (error) {
-        console.error('Error fetching classes:', error);
+        console.error('Error fetching classes and bookings:', error);
       } finally {
         setLoading(false);
       }
     };
-    fetchClasses();
-  }, []);
+    fetchClassesAndBookings();
+  }, [user]);
 
   const handleBook = async (classItem: GymClass) => {
     if (!user) return;
@@ -38,7 +43,7 @@ export default function BookScreen() {
     try {
       await bookClass(user.id, classItem.id!);
       alert(`Successfully booked ${classItem.title}!`);
-      router.back();
+      setBookedClassIds(prev => new Set(prev).add(classItem.id!));
     } catch (error: any) {
       alert(error.message);
     } finally {
@@ -95,16 +100,16 @@ export default function BookScreen() {
                 <Pressable 
                   style={[
                     styles.bookBtn, 
-                    (item.totalSpots - item.spots <= 0 || bookingClassId === item.id) && styles.bookBtnDisabled
+                    (item.totalSpots - item.spots <= 0 || bookingClassId === item.id || bookedClassIds.has(item.id!)) && styles.bookBtnDisabled
                   ]} 
                   onPress={() => handleBook(item)}
-                  disabled={item.totalSpots - item.spots <= 0 || bookingClassId === item.id}
+                  disabled={item.totalSpots - item.spots <= 0 || bookingClassId === item.id || bookedClassIds.has(item.id!)}
                 >
                   {bookingClassId === item.id ? (
                     <ActivityIndicator size="small" color={Colors.surface} />
                   ) : (
                     <ThemedText type="smallBold" style={{ color: Colors.surface }}>
-                      {item.totalSpots - item.spots <= 0 ? 'Full' : 'Book'}
+                      {bookedClassIds.has(item.id!) ? 'Booked' : item.totalSpots - item.spots <= 0 ? 'Full' : 'Book'}
                     </ThemedText>
                   )}
                 </Pressable>

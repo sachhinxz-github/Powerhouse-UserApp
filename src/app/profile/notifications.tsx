@@ -2,16 +2,26 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { StyleSheet, View, ScrollView, Pressable, Switch } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+
+import { useUserStore } from '../../store/userStore';
 
 import { ThemedText } from '@/components/themed-text';
 import { Colors, Spacing, MaxContentWidth, Layout } from '@/constants/theme';
 
 export default function NotificationsScreen() {
   const router = useRouter();
-  const [classReminders, setClassReminders] = useState(true);
-  const [promotions, setPromotions] = useState(false);
-  const [workoutSummaries, setWorkoutSummaries] = useState(true);
+  const { user, updateUser } = useUserStore();
+
+  const prefs = user?.notificationPreferences || {
+    classReminders: true,
+    promotions: false,
+    workoutSummaries: true,
+  };
+
+  const handleUpdate = async (key: keyof typeof prefs, value: boolean) => {
+    const newPrefs = { ...prefs, [key]: value };
+    await updateUser({ notificationPreferences: newPrefs });
+  };
 
   return (
     <ScrollView style={styles.container}>
@@ -32,8 +42,8 @@ export default function NotificationsScreen() {
               <ThemedText type="small" style={{ color: Colors.textMuted }}>Get notified 1 hour before booked classes</ThemedText>
             </View>
             <Switch
-              value={classReminders}
-              onValueChange={setClassReminders}
+              value={prefs.classReminders}
+              onValueChange={(val) => handleUpdate('classReminders', val)}
               trackColor={{ false: Colors.border, true: Colors.accent }}
             />
           </View>
@@ -45,8 +55,8 @@ export default function NotificationsScreen() {
               <ThemedText type="small" style={{ color: Colors.textMuted }}>Receive updates on new memberships</ThemedText>
             </View>
             <Switch
-              value={promotions}
-              onValueChange={setPromotions}
+              value={prefs.promotions}
+              onValueChange={(val) => handleUpdate('promotions', val)}
               trackColor={{ false: Colors.border, true: Colors.accent }}
             />
           </View>
@@ -58,8 +68,8 @@ export default function NotificationsScreen() {
               <ThemedText type="small" style={{ color: Colors.textMuted }}>Weekly emails with your workout stats</ThemedText>
             </View>
             <Switch
-              value={workoutSummaries}
-              onValueChange={setWorkoutSummaries}
+              value={prefs.workoutSummaries}
+              onValueChange={(val) => handleUpdate('workoutSummaries', val)}
               trackColor={{ false: Colors.border, true: Colors.accent }}
             />
           </View>

@@ -1,6 +1,15 @@
 import { collection, doc, getDocs, getDoc, setDoc, addDoc, query, where, Timestamp } from 'firebase/firestore';
 import { db } from './firebaseConfig';
 
+export interface PaymentMethod {
+  id: string;
+  brand: string;
+  last4: string;
+  expiryMonth: string;
+  expiryYear: string;
+  isDefault: boolean;
+}
+
 export interface UserProfile {
   id: string;
   name: string;
@@ -10,6 +19,12 @@ export interface UserProfile {
   membershipPlan: string;
   membershipExpiry: string;
   avatar: string | null;
+  notificationPreferences?: {
+    classReminders: boolean;
+    promotions: boolean;
+    workoutSummaries: boolean;
+  };
+  paymentMethods?: PaymentMethod[];
 }
 
 export interface Workout {
@@ -42,13 +57,23 @@ export interface Booking {
 }
 
 // User Functions
-export const getUserProfile = async (userId: string): Promise<UserProfile | null> => {
-  const docRef = doc(db, 'users', userId);
-  const docSnap = await getDoc(docRef);
-  if (docSnap.exists()) {
-    return { id: docSnap.id, ...docSnap.data() } as UserProfile;
+export const getUserProfile = async (userId: string, retries = 1): Promise<UserProfile | null> => {
+  try {
+    const docRef = doc(db, 'users', userId);
+    const docSnap = await getDoc(docRef);
+    if (docSnap.exists()) {
+      return { id: docSnap.id, ...docSnap.data() } as UserProfile;
+    }
+    return null;
+  } catch (error: any) {
+    if (retries > 0) {
+      console.warn('Retrying getUserProfile due to error:', error.message);
+      // Wait 500ms before retrying
+      await new Promise(resolve => setTimeout(resolve, 500));
+      return getUserProfile(userId, retries - 1);
+    }
+    throw error;
   }
-  return null;
 };
 
 export const saveUserProfile = async (userId: string, data: Partial<UserProfile>) => {

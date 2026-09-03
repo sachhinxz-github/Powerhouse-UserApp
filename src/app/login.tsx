@@ -25,7 +25,7 @@ export default function LoginScreen() {
   const handleAuth = async () => {
     setErrorMessage('');
     
-    const trimmedEmail = email.trim();
+    const trimmedEmail = email.toLowerCase().trim();
 
     if (isLoginMode) {
       if (!trimmedEmail || !password) {

@@ -1,14 +1,24 @@
 import axios from 'axios';
 import { Platform } from 'react-native';
+import Constants from 'expo-constants';
 
-// When running on an Android Emulator, localhost points to the emulator itself.
-// 10.0.2.2 is the special alias to your host machine's localhost.
-const BASE_URL = Platform.OS === 'android' 
-  ? 'http://10.0.2.2:8080/api'
-  : 'http://localhost:8080/api';
+const getBaseUrl = () => {
+  if (Platform.OS === 'web') return 'http://localhost:8080/api';
+  
+  // Extract the IP address that Expo is currently running on (useful for physical devices on the same Wi-Fi)
+  const debuggerHost = Constants.expoConfig?.hostUri;
+  const localhost = debuggerHost?.split(':')[0];
+  
+  if (!localhost) {
+    // Fallback for emulators
+    return Platform.OS === 'android' ? 'http://10.0.2.2:8080/api' : 'http://localhost:8080/api';
+  }
+  
+  return `http://${localhost}:8080/api`;
+};
 
 export const api = axios.create({
-  baseURL: BASE_URL,
+  baseURL: getBaseUrl(),
   headers: {
     'Content-Type': 'application/json',
   },

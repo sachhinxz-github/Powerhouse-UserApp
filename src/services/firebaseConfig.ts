@@ -1,6 +1,8 @@
 import { initializeApp, getApp, getApps } from 'firebase/app';
-import { getAuth, initializeAuth, Auth } from 'firebase/auth';
+// @ts-ignore - TS doesn't recognize getReactNativePersistence in some v12 configs
+import { getAuth, initializeAuth, Auth, getReactNativePersistence } from 'firebase/auth';
 import { getFirestore, initializeFirestore, memoryLocalCache, Firestore } from 'firebase/firestore';
+import { getStorage } from 'firebase/storage';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 
@@ -18,10 +20,31 @@ const firebaseConfig = {
 // Initialize Firebase App
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
-let auth: Auth = getAuth(app);
+let auth: Auth;
+try {
+  // Try to initialize with persistence
+  auth = initializeAuth(app, {
+    // @ts-ignore - TS doesn't recognize getReactNativePersistence in some v12 configs
+    persistence: getReactNativePersistence(AsyncStorage)
+  });
+} catch (error) {
+  // If already initialized, get the existing instance
+  auth = getAuth(app);
+}
 
+let db: Firestore;
+try {
+  db = initializeFirestore(app, {
+    localCache: memoryLocalCache(),
+    experimentalAutoDetectLongPolling: true
+  });
+  console.log('Firestore initialized with auto-detect long polling and memory cache.');
+} catch (error: any) {
+  console.log('Falling back to getFirestore because initializeFirestore failed:', error.message);
+  db = getFirestore(app);
+}
 
-let db: Firestore = getFirestore(app);
+let storage = getStorage(app);
 
-export { app, auth, db };
+export { app, auth, db, storage };
 
