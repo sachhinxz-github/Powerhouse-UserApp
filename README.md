@@ -1,6 +1,8 @@
-# Welcome to your Expo app 👋
+# PowerHouse — Member App
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Expo (SDK 57) / React Native app for PowerHouse Gym members: membership status,
+workout catalogue, guided sessions, gym check-in/out, and membership plans. Backed by Firebase
+Auth + Firestore, with a small Express service for email OTP and AI requests.
 
 ## Get started
 
@@ -8,49 +10,126 @@ This is an [Expo](https://expo.dev) project created with [`create-expo-app`](htt
 
    ```bash
    npm install
+   cd backend && npm install && cd ..
    ```
 
-2. Start the app
+2. Configure the backend
 
    ```bash
-   npx expo start
+   cp backend/.env.example backend/.env
    ```
 
-In the output, you'll find options to open the app in a
+   Then fill it in. At minimum set `OTP_SECRET`. Without `SMTP_*` the server
+   falls back to [Ethereal](https://ethereal.email), which **does not deliver
+   mail** — verification codes only appear as a preview URL in the server
+   console, which is fine for development and useless in production.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+   Never put a secret in the app-level `.env`: anything prefixed
+   `EXPO_PUBLIC_` is inlined into the shipped JS bundle and readable by every
+   user who installs the app.
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+3. Start the backend, then the app
 
-## Get a fresh project
+   ```bash
+   npm run backend   # http://localhost:3001
+   npm start
+   ```
 
-When you're ready, run:
+The app discovers the backend automatically — on device it reuses the LAN
+address Expo is already serving from. Set `EXPO_PUBLIC_API_URL` to point at a
+deployed backend instead.
+
+## Project layout
+
+| Path | What it holds |
+| --- | --- |
+| `src/app/` | Screens; file-based routing via expo-router |
+| `src/components/` | Shared UI (themed text/view, tabs, onboarding) |
+| `src/services/` | Firebase config, Firestore access, backend HTTP client |
+| `src/store/` | Zustand user/auth store |
+| `src/constants/theme.ts` | Colour, spacing, and typography tokens |
+| `backend/` | Express OTP + AI proxy service |
+| `firestore.rules` | Firestore security rules — deploy these, they are load-bearing |
+| `scripts/seed-firestore.mjs` | One-off workout catalogue seeding (staff credentials required) |
+
+## Firestore
+
+Security rules live in `firestore.rules` and are what actually protect member
+data — the Firebase `apiKey` in `src/services/firebaseConfig.ts` is public by
+design and protects nothing. Deploy them with:
 
 ```bash
-npm run reset-project
+firebase deploy --only firestore:rules
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+The rules make `workouts` read-only for members, keep each member's check-ins
+and workout logs private and append-only (check-out being the one permitted
+edit), and let a member raise a membership request without being able to grant
+themselves a plan.
 
-### Other setup steps
+### Data model notes
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+**Check-ins.** One `checkins` document per member per day, id `<uid>__<YYYY-MM-DD>`.
+`checkOutAt` and `durationMinutes` are written when the member checks out; a
+record without `checkOutAt` means they are currently in the gym.
+
+**Membership.** Plans live in `src/constants/membership.ts` - change a price
+there and every screen follows. Members cannot edit `membershipPlan` or
+`membershipExpiry` on their own profile (the rules block it, since that is what
+the gym bills against). Choosing a plan writes a `membershipRequests` document
+for staff to approve and take payment against.
+
+**Class booking was removed.** The `classes` and `bookings` collections are no
+longer read or written by this app. Drop them once the admin app no longer needs
+them.
+
+### Seeding
+
+Seeding does not run from the app. Run it once against an account holding the
+`admin` custom claim:
+
+```bash
+SEED_EMAIL=staff@yourgym.com SEED_PASSWORD=... npm run seed
+```
+
+## Theming
+
+The app ships a **single light palette** in `src/constants/theme.ts`. There is
+no dark variant — `app.json` pins `userInterfaceStyle` to `light` and
+`hooks/use-theme.ts` documents what to do if a dark palette is ever added.
+
+## Checks
+
+```bash
+npm run typecheck   # tsc --noEmit
+npm run lint        # expo lint
+npm test            # unit tests: app + backend
+npm run test:rules  # security rules, against the Firestore emulator
+npm run test:all    # everything
+```
+
+`npm test` runs two Jest projects: the Expo app (pure logic - pricing, streaks,
+exercise shapes, avatar limits) and the Express backend (OTP crypto, rate
+limits, CORS, verification tokens) via supertest.
+
+`npm run test:rules` boots the Firestore emulator through
+`firebase emulators:exec`, so it needs Java but **no Firebase login**. It
+asserts both directions of every rule: what a member may do, and what they must
+not - including that a member cannot grant themselves a plan, rewrite
+attendance, or edit another member's data.
+
+## Deploying Firestore rules and indexes
+
+`firestore.rules` and `firestore.indexes.json` are load-bearing and are **not
+deployed automatically**. Until they are, the database is open and the
+check-in/history queries fall back to client-side sorting.
+
+```bash
+npx firebase login          # one-off, interactive
+npm run deploy:firestore    # rules + indexes together
+```
 
 ## Learn more
 
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- [Expo documentation](https://docs.expo.dev/versions/v57.0.0/)
+- [expo-router file-based routing](https://docs.expo.dev/router/introduction)

@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main, sachin_v1]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      # The Firestore emulator used by the rules tests runs on the JVM.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install app dependencies
+        run: npm ci
+
+      - name: Install backend dependencies
+        run: npm ci --prefix backend
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests (app + backend)
+        run: npm test
+
+      - name: Security rules tests
+        run: npm run test:rules
+
+      - name: Web build
+        run: npx expo export --platform web --output-dir dist-ci

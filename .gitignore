@@ -32,7 +32,14 @@ yarn-error.*
 *.pem
 
 # local env files
-.env*.local
+# NOTE: `.env*.local` alone does NOT match a plain `.env`, which is how
+# the OmniRoute key was left one `git add .` away from being committed.
+.env
+.env.*
+!.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
 
 # typescript
 *.tsbuildinfo
