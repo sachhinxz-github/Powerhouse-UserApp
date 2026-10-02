@@ -1,247 +1,443 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { StyleSheet, Pressable, View, ScrollView, ActivityIndicator } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Link, useRouter } from 'expo-router';
-import Animated, { FadeInDown, FadeInRight, ZoomIn } from 'react-native-reanimated';
+import { StyleSheet, Pressable, View, Image } from 'react-native';
+import { useRouter } from 'expo-router';
+import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 
 import { ThemedText } from '@/components/themed-text';
-import { BottomTabInset, MaxContentWidth, Spacing, Colors } from '@/constants/theme';
-import { useUserStore } from '../store/userStore';
-import { getClasses, GymClass } from '../services/firestore';
+import { Screen } from '@/components/ui/screen';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { IconChip } from '@/components/ui/icon-chip';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Colors, Elevation, Layout, Spacing } from '@/constants/theme';
+import { findPlanByName, formatInr } from '@/constants/membership';
+import { useUserStore } from '../../store/userStore';
+import {
+  CheckIn,
+  dayKey,
+  isActiveVisit,
+  subscribeToRecentCheckIns,
+} from '../../services/checkins';
+
+const greetingFor = (hour: number) => {
+  if (hour < 12) return 'Good morning';
+  if (hour < 18) return 'Good afternoon';
+  return 'Good evening';
+};
+
+/** First name only - a full name overflows the header on narrow screens. */
+const firstNameOf = (name: string) => name.trim().split(/\s+/)[0] || name;
+
+const formatTime = (stamp?: { toDate: () => Date }) => {
+  try {
+    return stamp?.toDate().toLocaleTimeString(undefined, {
+      hour: 'numeric',
+      minute: '2-digit',
+    });
+  } catch {
+    return '';
+  }
+};
+
+type QuickAction = {
+  key: string;
+  label: string;
+  icon: React.ComponentProps<typeof MaterialCommunityIcons>['name'];
+  background: string;
+  color: string;
+  onPress: () => void;
+  hint: string;
+};
 
 export default function HomeScreen() {
   const { user } = useUserStore();
   const router = useRouter();
-  const [upcomingClass, setUpcomingClass] = useState<GymClass | null>(null);
+  const [todayVisit, setTodayVisit] = useState<CheckIn | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const greeting = useMemo(() => greetingFor(new Date().getHours()), []);
+
+  // Today's gym visit drives the status card that replaced class booking.
   useEffect(() => {
-    const fetchDashboardData = async () => {
-      try {
-        const classes = await getClasses();
-        if (classes.length > 0) {
-          setUpcomingClass(classes[0]); // Pick the first one for "Today's Plan"
-        }
-      } catch (error) {
-        console.error('Failed to fetch dashboard data', error);
-      } finally {
+    if (!user) return;
+    const unsubscribe = subscribeToRecentCheckIns(
+      user.id,
+      records => {
+        const today = dayKey();
+        setTodayVisit(records.find(r => r.day === today) ?? null);
         setLoading(false);
-      }
-    };
-    fetchDashboardData();
-  }, []);
+      },
+      error => {
+        console.error('Failed to load today’s visit', error);
+        setLoading(false);
+      },
+    );
+    return unsubscribe;
+  }, [user]);
 
   if (!user) return null;
 
+  const actions: QuickAction[] = [
+    {
+      key: 'workouts',
+      label: 'Workouts',
+      icon: 'dumbbell',
+      background: Colors.accent,
+      color: Colors.surface,
+      onPress: () => router.push('/workouts'),
+      hint: 'Browse the workout catalogue',
+    },
+    {
+      key: 'checkin',
+      label: isActiveVisit(todayVisit) ? 'Check out' : 'Check in',
+      icon: 'qrcode-scan',
+      background: Colors.primary,
+      color: Colors.surface,
+      onPress: () => router.push('/check-in'),
+      hint: 'Record your arrival and departure',
+    },
+    {
+      key: 'membership',
+      label: 'Membership',
+      icon: 'card-account-details-outline',
+      background: Colors.softPink,
+      color: Colors.primary,
+      onPress: () => router.push('/membership'),
+      hint: 'View and change your plan',
+    },
+  ];
+
+  const plan = findPlanByName(user.membershipPlan);
+  const active = isActiveVisit(todayVisit);
+
   return (
-    <LinearGradient colors={[Colors.background, '#ffffff', '#E491C922']} style={styles.container}>
-      <ScrollView contentContainerStyle={{ paddingBottom: BottomTabInset + Spacing.xl }} showsVerticalScrollIndicator={false}>
-        <SafeAreaView style={styles.safeArea}>
-          
-          {/* Header Section */}
-          <Animated.View entering={FadeInDown.delay(100).springify()} style={styles.header}>
-            <View>
-              <ThemedText type="small" style={{ color: Colors.textMuted }}>
-                Welcome back,
+    <Screen withTabInset>
+      {/* Header */}
+      <Animated.View entering={FadeInDown.delay(60).springify()} style={styles.header}>
+        <View style={styles.greetingBlock}>
+          <ThemedText type="small" style={{ color: Colors.textMuted }}>{greeting},</ThemedText>
+          <ThemedText type="title" style={styles.name} numberOfLines={1}>
+            {firstNameOf(user.name)}
+          </ThemedText>
+        </View>
+
+        <Pressable
+          onPress={() => router.push('/profile')}
+          accessibilityRole="button"
+          accessibilityLabel="Open your profile"
+          style={({ pressed }) => [styles.avatar, pressed && styles.pressedSoft]}
+        >
+          {user.avatar ? (
+            <Image source={{ uri: user.avatar }} style={styles.avatarImage} />
+          ) : (
+            <MaterialCommunityIcons name="account" size={28} color={Colors.surface} />
+          )}
+        </Pressable>
+      </Animated.View>
+
+      {/* Membership hero */}
+      <Animated.View entering={FadeInUp.delay(120).springify()}>
+        <Pressable
+          onPress={() => router.push('/membership')}
+          accessibilityRole="button"
+          accessibilityLabel={`${user.membershipPlan}. View membership plans.`}
+          style={({ pressed }) => pressed && styles.pressed}
+        >
+          <LinearGradient
+            colors={[Colors.primary, '#2A2D6B']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={[styles.hero, Elevation.lg]}
+          >
+            <View style={styles.heroTop}>
+              <View style={styles.heroCrown}>
+                <MaterialCommunityIcons name="crown" size={18} color={Colors.expiringAmber} />
+              </View>
+              <Badge label="Active" tone="success" />
+            </View>
+
+            <ThemedText type="heading2" style={{ color: Colors.surface, marginTop: Spacing.md }}>
+              {user.membershipPlan}
+            </ThemedText>
+
+            <View style={styles.heroFooter}>
+              <ThemedText type="caption" style={{ color: Colors.textSubtleOnDark, flex: 1 }}>
+                {user.membershipExpiry && user.membershipExpiry !== 'N/A'
+                  ? `Renews ${user.membershipExpiry}`
+                  : plan
+                    ? `${formatInr(plan.priceInr)} · ${plan.months} month${plan.months === 1 ? '' : 's'}`
+                    : 'Tap to choose a plan'}
               </ThemedText>
-              <ThemedText type="title" style={{ color: Colors.primary }}>{user.name}</ThemedText>
+              <MaterialCommunityIcons name="chevron-right" size={20} color={Colors.textSubtleOnDark} />
             </View>
-            <View style={styles.avatarContainer}>
-              <MaterialCommunityIcons name="account" size={32} color={Colors.surface} />
+          </LinearGradient>
+        </Pressable>
+      </Animated.View>
+
+      {/* Quick actions */}
+      <Animated.View entering={FadeInUp.delay(180).springify()}>
+        <ThemedText type="subtitle" style={styles.sectionTitle}>Quick actions</ThemedText>
+        <View style={styles.actionsGrid}>
+          {actions.map(action => (
+            <Pressable
+              key={action.key}
+              onPress={action.onPress}
+              accessibilityRole="button"
+              accessibilityLabel={action.label}
+              accessibilityHint={action.hint}
+              style={({ pressed }) => [styles.actionButton, Elevation.sm, pressed && styles.pressed]}
+            >
+              <IconChip
+                name={action.icon}
+                background={action.background}
+                color={action.color}
+                size={46}
+              />
+              <ThemedText type="smallBold" style={{ color: Colors.primary }} numberOfLines={1}>
+                {action.label}
+              </ThemedText>
+            </Pressable>
+          ))}
+        </View>
+      </Animated.View>
+
+      {/* Workout of the day */}
+      <Animated.View entering={FadeInUp.delay(210).springify()}>
+        <Pressable
+          onPress={() => router.push('/wod')}
+          accessibilityRole="button"
+          accessibilityLabel="Workout of the day"
+          accessibilityHint="Opens today's featured workout"
+          style={({ pressed }) => [pressed && styles.pressed, { marginBottom: Spacing.xl }]}
+        >
+          <LinearGradient
+            colors={[Colors.accent, '#B93BB9']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={[styles.wodCard, Elevation.md]}
+          >
+            <View style={styles.wodIcon}>
+              <MaterialCommunityIcons name="fire" size={22} color={Colors.expiringAmber} />
             </View>
-          </Animated.View>
-
-          {/* Membership Status */}
-          <Animated.View entering={ZoomIn.delay(200).springify()} style={styles.card}>
-            <View style={styles.cardHeader}>
-              <MaterialCommunityIcons name="crown" size={24} color={Colors.expiringAmber} />
-              <ThemedText type="defaultSemiBold" style={{ color: Colors.primary }}>{user.membershipPlan}</ThemedText>
+            <View style={styles.planBody}>
+              <ThemedText type="label" style={{ color: Colors.textSubtleOnDark }}>
+                Featured today
+              </ThemedText>
+              <ThemedText type="heading3" style={{ color: Colors.surface }}>
+                Workout of the day
+              </ThemedText>
             </View>
-            <ThemedText type="small" style={{ color: Colors.textMuted, marginTop: Spacing.sm }}>
-              Valid until {user.membershipExpiry}
-            </ThemedText>
-          </Animated.View>
+            <MaterialCommunityIcons name="arrow-right" size={22} color={Colors.surface} />
+          </LinearGradient>
+        </Pressable>
+      </Animated.View>
 
-          {/* Quick Actions */}
-          <Animated.View entering={FadeInRight.delay(300).springify()}>
-            <ThemedText type="subtitle" style={styles.sectionTitle}>
-              Quick Actions
-            </ThemedText>
-            <View style={styles.actionsGrid}>
-              
-              <Link href="/workouts" asChild>
-                <Pressable style={styles.actionButton}>
-                  <View style={[styles.actionIconBg, { backgroundColor: Colors.accent }]}>
-                    <MaterialCommunityIcons name="dumbbell" size={24} color={Colors.surface} />
-                  </View>
-                  <ThemedText type="smallBold" style={{ color: Colors.primary }}>Workouts</ThemedText>
-                </Pressable>
-              </Link>
+      {/* Today's visit */}
+      <Animated.View entering={FadeInUp.delay(240).springify()}>
+        <ThemedText type="subtitle" style={styles.sectionTitle}>Today&apos;s visit</ThemedText>
 
-              <Pressable style={styles.actionButton} onPress={() => alert('Check-in successful! Welcome to the gym.')}>
-                <View style={[styles.actionIconBg, { backgroundColor: Colors.primary }]}>
-                  <MaterialCommunityIcons name="qrcode-scan" size={24} color={Colors.surface} />
-                </View>
-                <ThemedText type="smallBold" style={{ color: Colors.primary }}>Check-in</ThemedText>
-              </Pressable>
-
-              <Link href="/book" asChild>
-                <Pressable style={styles.actionButton}>
-                  <View style={[styles.actionIconBg, { backgroundColor: Colors.softPink }]}>
-                    <MaterialCommunityIcons name="calendar-check" size={24} color={Colors.primary} />
-                  </View>
-                  <ThemedText type="smallBold" style={{ color: Colors.primary }}>Book</ThemedText>
-                </Pressable>
-              </Link>
-
-            </View>
-          </Animated.View>
-
-          {/* Recent Activity */}
-          <Animated.View entering={FadeInDown.delay(400).springify()}>
-            <ThemedText type="subtitle" style={styles.sectionTitle}>
-              Today's Plan
-            </ThemedText>
-            {loading ? (
-              <ActivityIndicator size="small" color={Colors.accent} />
-            ) : upcomingClass ? (
-              <Pressable style={styles.card} onPress={() => router.push('/book')}>
-                <View style={styles.activityRow}>
-                  <View style={styles.activityIcon}>
-                    <MaterialCommunityIcons name="run" size={24} color={Colors.accent} />
-                  </View>
-                  <View style={styles.activityDetails}>
-                    <ThemedText type="defaultSemiBold" style={{ color: Colors.primary }}>{upcomingClass.title}</ThemedText>
-                    <ThemedText type="small" style={{ color: Colors.textMuted }}>{upcomingClass.time} • Instructor: {upcomingClass.instructor}</ThemedText>
-                  </View>
-                </View>
-              </Pressable>
-            ) : (
-              <ThemedText type="small" style={{ color: Colors.textMuted }}>No upcoming classes today.</ThemedText>
-            )}
-          </Animated.View>
-
-          {/* Studio Announcements */}
-          <Animated.View entering={FadeInDown.delay(500).springify()}>
-            <ThemedText type="subtitle" style={[styles.sectionTitle, { marginTop: Spacing.lg }]}>
-              Studio Announcements
-            </ThemedText>
-            <View style={[styles.card, { backgroundColor: Colors.activeBg, borderColor: Colors.activeGreen }]}>
-              <View style={styles.activityRow}>
-                <MaterialCommunityIcons name="bullhorn" size={24} color={Colors.activeText} />
-                <View style={styles.activityDetails}>
-                  <ThemedText type="defaultSemiBold" style={{ color: Colors.activeText }}>New Yoga Classes</ThemedText>
-                  <ThemedText type="small" style={{ color: Colors.activeText }}>Join us this weekend for sunrise yoga!</ThemedText>
-                </View>
+        {loading ? (
+          <Card>
+            <View style={styles.planRow}>
+              <Skeleton width={44} height={44} radius={Layout.radius.md} />
+              <View style={styles.planBody}>
+                <Skeleton width="55%" height={15} />
+                <Skeleton width="40%" height={12} style={{ marginTop: Spacing.sm }} />
               </View>
             </View>
-          </Animated.View>
+          </Card>
+        ) : (
+          <Pressable
+            onPress={() => router.push('/check-in')}
+            accessibilityRole="button"
+            accessibilityLabel={
+              active
+                ? 'You are checked in. Open check-in to check out.'
+                : 'Open check-in'
+            }
+            style={({ pressed }) => pressed && styles.pressed}
+          >
+            <Card
+              style={
+                active
+                  ? { borderColor: 'rgba(34,197,94,0.45)', backgroundColor: Colors.activeBg }
+                  : undefined
+              }
+            >
+              <View style={styles.planRow}>
+                <IconChip
+                  name={active ? 'run' : todayVisit ? 'check-circle-outline' : 'qrcode-scan'}
+                  background={active ? 'rgba(34,197,94,0.15)' : Colors.accentSoft}
+                  color={active ? Colors.activeText : Colors.accent}
+                  size={44}
+                />
+                <View style={styles.planBody}>
+                  <ThemedText
+                    type="defaultSemiBold"
+                    style={{ color: active ? Colors.activeText : Colors.primary }}
+                  >
+                    {active
+                      ? 'You are in the gym'
+                      : todayVisit
+                        ? 'Visit complete'
+                        : 'Not checked in yet'}
+                  </ThemedText>
+                  <ThemedText
+                    type="small"
+                    style={{ color: active ? Colors.activeText : Colors.textMuted }}
+                  >
+                    {active
+                      ? `Since ${formatTime(todayVisit?.timestamp)} · tap to check out`
+                      : todayVisit
+                        ? `${todayVisit.durationMinutes ?? 0} min · ${formatTime(todayVisit.timestamp)} to ${formatTime(todayVisit.checkOutAt)}`
+                        : 'Scan the gym code when you arrive'}
+                  </ThemedText>
+                </View>
+                <MaterialCommunityIcons
+                  name="chevron-right"
+                  size={22}
+                  color={active ? Colors.activeText : Colors.textMuted}
+                />
+              </View>
+            </Card>
+          </Pressable>
+        )}
+      </Animated.View>
 
-        </SafeAreaView>
-      </ScrollView>
-    </LinearGradient>
+      {/* Announcements */}
+      <Animated.View entering={FadeInUp.delay(300).springify()}>
+        <ThemedText type="subtitle" style={styles.sectionTitle}>Studio announcements</ThemedText>
+        <Card
+          elevation="flat"
+          style={{ backgroundColor: Colors.activeBg, borderColor: 'rgba(34,197,94,0.35)' }}
+        >
+          <View style={styles.planRow}>
+            <IconChip
+              name="bullhorn-variant-outline"
+              background="rgba(34,197,94,0.15)"
+              color={Colors.activeText}
+              size={44}
+            />
+            <View style={styles.planBody}>
+              <ThemedText type="defaultSemiBold" style={{ color: Colors.activeText }}>
+                New yoga classes
+              </ThemedText>
+              <ThemedText type="small" style={{ color: Colors.activeText }}>
+                Join us this weekend for sunrise yoga.
+              </ThemedText>
+            </View>
+          </View>
+        </Card>
+      </Animated.View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.xl,
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    width: '100%',
-  },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: Spacing.xl,
   },
-  avatarContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+  greetingBlock: {
+    flex: 1,
+    marginRight: Spacing.md,
+  },
+  name: {
+    color: Colors.primary,
+    marginTop: 2,
+  },
+  avatar: {
+    width: 52,
+    height: 52,
+    borderRadius: Layout.radius.full,
     backgroundColor: Colors.primary,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: Colors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 4,
+    overflow: 'hidden',
+    borderWidth: 2,
+    borderColor: Colors.surface,
   },
-  card: {
-    padding: Spacing.lg,
-    borderRadius: 16,
+  avatarImage: {
+    width: '100%',
+    height: '100%',
+  },
+  hero: {
+    borderRadius: Layout.radius.xl,
+    padding: Spacing.xl,
     marginBottom: Spacing.xl,
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
   },
-  cardHeader: {
+  heroTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  heroCrown: {
+    width: 34,
+    height: 34,
+    borderRadius: Layout.radius.full,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroFooter: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.sm,
+    marginTop: Spacing.xs,
   },
   sectionTitle: {
-    marginBottom: Spacing.md,
     color: Colors.primary,
+    marginBottom: Spacing.md,
   },
   actionsGrid: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    gap: Spacing.md,
     marginBottom: Spacing.xl,
   },
   actionButton: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: Spacing.md,
+    paddingVertical: Spacing.lg,
+    paddingHorizontal: Spacing.xs,
     backgroundColor: Colors.surface,
-    borderRadius: 16,
-    marginHorizontal: Spacing.sm,
+    borderRadius: Layout.radius.lg,
     gap: Spacing.sm,
     borderWidth: 1,
     borderColor: Colors.border,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
   },
-  actionIconBg: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+  wodCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+    borderRadius: Layout.radius.lg,
+    padding: Spacing.lg,
+  },
+  wodIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: Layout.radius.full,
+    backgroundColor: 'rgba(255,255,255,0.18)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  activityRow: {
+  planRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.md,
   },
-  activityIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: 'rgba(152,37,152,0.1)', // accent with opacity
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  activityDetails: {
+  planBody: {
     flex: 1,
+  },
+  pressed: {
+    opacity: 0.9,
+    transform: [{ scale: 0.99 }],
+  },
+  pressedSoft: {
+    opacity: 0.75,
   },
 });

@@ -3,33 +3,30 @@ import { Platform, StyleSheet, Text, type TextProps } from 'react-native';
 import { Fonts, ThemeColor, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
+export type ThemedTextType = keyof typeof Typography | 'link' | 'linkPrimary' | 'code';
+
 export type ThemedTextProps = TextProps & {
-  type?: 'default' | 'title' | 'small' | 'smallBold' | 'subtitle' | 'link' | 'linkPrimary' | 'code' | 'heading1' | 'heading2' | 'heading3' | 'body' | 'caption' | 'label' | 'defaultSemiBold';
+  type?: ThemedTextType;
   themeColor?: ThemeColor;
 };
 
+/**
+ * All sizing comes from the single `Typography` ramp in constants/theme, so a
+ * new variant is added in one place rather than duplicated as a local style.
+ */
 export function ThemedText({ style, type = 'default', themeColor, ...rest }: ThemedTextProps) {
   const theme = useTheme();
+  const variant = type in Typography ? Typography[type as keyof typeof Typography] : undefined;
 
   return (
     <Text
       style={[
         { color: theme[themeColor ?? 'textPrimary'] },
-        type === 'default' && styles.default,
-        type === 'defaultSemiBold' && styles.defaultSemiBold,
-        type === 'title' && styles.title,
-        type === 'small' && styles.small,
-        type === 'smallBold' && styles.smallBold,
-        type === 'subtitle' && styles.subtitle,
+        variant,
+        type === 'label' && styles.label,
         type === 'link' && styles.link,
         type === 'linkPrimary' && styles.linkPrimary,
         type === 'code' && styles.code,
-        type === 'heading1' && Typography.heading1,
-        type === 'heading2' && Typography.heading2,
-        type === 'heading3' && Typography.heading3,
-        type === 'body' && Typography.body,
-        type === 'caption' && Typography.caption,
-        type === 'label' && Typography.label,
         style,
       ]}
       {...rest}
@@ -38,43 +35,17 @@ export function ThemedText({ style, type = 'default', themeColor, ...rest }: The
 }
 
 const styles = StyleSheet.create({
-  small: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: '500',
-  },
-  smallBold: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: '700',
-  },
-  default: {
-    fontSize: 16,
-    lineHeight: 24,
-    fontWeight: '400',
-  },
-  defaultSemiBold: {
-    fontSize: 16,
-    lineHeight: 24,
-    fontWeight: '600',
-  },
-  title: {
-    fontSize: 48,
-    fontWeight: '600',
-    lineHeight: 52,
-  },
-  subtitle: {
-    fontSize: 32,
-    lineHeight: 44,
-    fontWeight: '600',
+  // Form labels read as small caps, which separates them from the value below.
+  label: {
+    textTransform: 'uppercase',
   },
   link: {
-    lineHeight: 30,
-    fontSize: 14,
+    fontSize: 15,
+    lineHeight: 22,
   },
   linkPrimary: {
-    lineHeight: 30,
-    fontSize: 14,
+    fontSize: 15,
+    lineHeight: 22,
     color: '#3c87f7',
   },
   code: {

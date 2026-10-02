@@ -4,14 +4,13 @@ import { getAuth, initializeAuth, Auth, getReactNativePersistence } from 'fireba
 import { getFirestore, initializeFirestore, memoryLocalCache, Firestore } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Platform } from 'react-native';
 
 // TODO: Replace with your Firebase project configuration
 const firebaseConfig = {
   apiKey: "AIzaSyBxCuyZj93RpKgdhlO1133ug9ncXf90JL0",
   authDomain: "powerhouse-project-c4714.firebaseapp.com",
   projectId: "powerhouse-project-c4714",
-  storageBucket: "powerhouse-project-c4714.firebasestorage.app",
+  storageBucket: "powerhouse-project-c4714.appspot.com",
   messagingSenderId: "119005605613",
   appId: "1:119005605613:web:91a998052081726eeaa6e4",
   measurementId: "G-5M71CMB3CG"
@@ -27,7 +26,7 @@ try {
     // @ts-ignore - TS doesn't recognize getReactNativePersistence in some v12 configs
     persistence: getReactNativePersistence(AsyncStorage)
   });
-} catch (error) {
+} catch {
   // If already initialized, get the existing instance
   auth = getAuth(app);
 }

@@ -1,112 +1,147 @@
 import { useEffect, useState } from 'react';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { View, StyleSheet, ScrollView, Pressable, ActivityIndicator, RefreshControl, Text } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
+import { View, StyleSheet, Pressable, RefreshControl, Text } from 'react-native';
 import Animated, { FadeInUp, Layout as ReanimatedLayout } from 'react-native-reanimated';
-
 import { Link } from 'expo-router';
 
 import { ThemedText } from '@/components/themed-text';
-import { Colors, Spacing, MaxContentWidth, BottomTabInset, Layout } from '@/constants/theme';
-import { getWorkouts, Workout, seedDatabase } from '../services/firestore';
+import { Screen } from '@/components/ui/screen';
+import { Badge, type BadgeTone } from '@/components/ui/badge';
+import { EmptyState } from '@/components/ui/empty-state';
+import { SkeletonList } from '@/components/ui/skeleton';
+import { Colors, Elevation, Layout, Spacing } from '@/constants/theme';
+import { EMPTY_STATE_IMAGES } from '@/constants/media';
+import { getEmojiForWorkoutType } from '@/utils/workout-icons';
+import { getWorkouts, subscribeToWorkouts, Workout } from '../../services/firestore';
 
-const getIconForType = (type: string) => {
-  if (type.toLowerCase().includes('cardio') || type.toLowerCase().includes('hiit') || type.toLowerCase().includes('intensity')) return '🏃‍♂️';
-  if (type.toLowerCase().includes('strength') || type.toLowerCase().includes('pump')) return '🏋️‍♂️';
-  if (type.toLowerCase().includes('yoga') || type.toLowerCase().includes('core') || type.toLowerCase().includes('flexibility')) return '🧘‍♀️';
-  return '🦾';
+/** Intensity maps onto the shared badge tones so colour stays meaningful. */
+const INTENSITY_TONE: Record<string, BadgeTone> = {
+  Low: 'success',
+  Medium: 'warning',
+  High: 'danger',
 };
 
 export default function WorkoutsScreen() {
   const [workouts, setWorkouts] = useState<Workout[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const fetchData = async () => {
+  // Live catalogue: staff edits in the admin app show up without a reload.
+  useEffect(() => {
+    const unsubscribe = subscribeToWorkouts(
+      data => {
+        setWorkouts(data);
+        setError(null);
+        setLoading(false);
+      },
+      err => {
+        console.error('Error subscribing to workouts:', err);
+        setError('We could not load the workout catalogue.');
+        setLoading(false);
+      },
+    );
+    return unsubscribe;
+  }, []);
+
+  const onRefresh = async () => {
+    setRefreshing(true);
     try {
-      let data = await getWorkouts();
-      // Auto-seed if database is completely empty
-      if (data.length === 0) {
-        console.log('No workouts found. Seeding database...');
-        await seedDatabase();
-        data = await getWorkouts(); // fetch again
-      }
-      setWorkouts(data);
-    } catch (error) {
-      console.error('Error fetching workouts:', error);
+      setWorkouts(await getWorkouts());
+      setError(null);
+    } catch (err) {
+      console.error('Error refreshing workouts:', err);
+      setError('We could not load the workout catalogue.');
     } finally {
-      setLoading(false);
       setRefreshing(false);
     }
   };
 
-  useEffect(() => {
-    fetchData();
-  }, []);
-
-  const onRefresh = () => {
-    setRefreshing(true);
-    fetchData();
-  };
-
   return (
-    <LinearGradient colors={[Colors.background, '#ffffff', '#E491C922']} style={styles.container}>
-      <ScrollView 
-        contentContainerStyle={{ paddingBottom: BottomTabInset + Spacing.xl }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.primary} />}
-      >
-        <SafeAreaView style={styles.safeArea}>
-          <ThemedText type="title" style={styles.pageTitle}>Workouts</ThemedText>
+    <Screen
+      withTabInset
+      refreshControl={
+        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.accent} />
+      }
+    >
+      <View style={styles.pageHeader}>
+        <ThemedText type="title" style={{ color: Colors.primary }}>Workouts</ThemedText>
+        <ThemedText type="body" style={{ color: Colors.textMuted, marginTop: Spacing.xs }}>
+          {loading
+            ? 'Loading the catalogue...'
+            : `${workouts.length} ${workouts.length === 1 ? 'routine' : 'routines'} ready to go`}
+        </ThemedText>
+      </View>
 
-          {loading ? (
-            <ActivityIndicator size="large" color={Colors.accent} style={{ marginTop: Spacing.xl }} />
-          ) : (
-            workouts.map((workout, index) => (
-              <Link key={workout.id} href={`/workout/${workout.id}` as any} asChild>
-                <Pressable>
-                  <Animated.View 
-                    entering={FadeInUp.delay(index * 100).springify()}
-                    layout={ReanimatedLayout.springify()}
-                    style={styles.card}
-                  >
-                    <View style={styles.iconContainer}>
-                      <Text style={{ fontSize: 24 }}>{getIconForType(workout.type)}</Text>
-                    </View>
-                    <View style={styles.detailsContainer}>
-                      <ThemedText type="defaultSemiBold" style={{ color: Colors.primary }}>{workout.title}</ThemedText>
-                      <View style={styles.metaRow}>
-                        <ThemedText type="small" style={{ color: Colors.textMuted }}>{workout.duration}</ThemedText>
-                        <View style={styles.dot} />
-                        <ThemedText type="small" style={{ color: Colors.textMuted }}>{workout.intensity}</ThemedText>
-                      </View>
-                    </View>
-                    <MaterialCommunityIcons name="chevron-right" size={24} color={Colors.textMuted} />
-                  </Animated.View>
-                </Pressable>
-              </Link>
-            ))
-          )}
-        </SafeAreaView>
-      </ScrollView>
-    </LinearGradient>
+      {loading ? (
+        <SkeletonList count={4} />
+      ) : error ? (
+        <EmptyState
+          icon="wifi-off"
+          tone="error"
+          title="Could not load workouts"
+          message={error}
+          actionLabel="Try again"
+          onAction={onRefresh}
+        />
+      ) : workouts.length === 0 ? (
+        <EmptyState
+          image={EMPTY_STATE_IMAGES.workouts}
+          icon="dumbbell"
+          title="No workouts yet"
+          message="Your gym has not published any routines. Pull down to refresh."
+        />
+      ) : (
+        workouts.map((workout, index) => (
+          <Link key={workout.id} href={`/workout/${workout.id}` as any} asChild>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${workout.title}. ${workout.duration}, ${workout.intensity} intensity.`}
+              style={({ pressed }) => pressed && styles.pressed}
+            >
+              <Animated.View
+                entering={FadeInUp.delay(Math.min(index, 8) * 60).springify()}
+                layout={ReanimatedLayout.springify()}
+                style={[styles.card, Elevation.sm]}
+              >
+                <View style={styles.emojiTile}>
+                  <Text style={styles.emoji}>{getEmojiForWorkoutType(workout.type)}</Text>
+                </View>
+
+                <View style={styles.details}>
+                  <ThemedText type="defaultSemiBold" style={{ color: Colors.primary }} numberOfLines={1}>
+                    {workout.title}
+                  </ThemedText>
+
+                  <View style={styles.metaRow}>
+                    <MaterialCommunityIcons name="clock-outline" size={13} color={Colors.textMuted} />
+                    <ThemedText type="small" style={styles.meta}>{workout.duration}</ThemedText>
+                    <View style={styles.dot} />
+                    <MaterialCommunityIcons name="fire" size={13} color={Colors.textMuted} />
+                    <ThemedText type="small" style={styles.meta}>{workout.calories}</ThemedText>
+                  </View>
+
+                  <View style={styles.badgeRow}>
+                    <Badge
+                      label={workout.intensity}
+                      tone={INTENSITY_TONE[workout.intensity] ?? 'neutral'}
+                    />
+                    <Badge label={workout.type} tone="accent" />
+                  </View>
+                </View>
+
+                <MaterialCommunityIcons name="chevron-right" size={22} color={Colors.textMuted} />
+              </Animated.View>
+            </Pressable>
+          </Link>
+        ))
+      )}
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.xl,
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    width: '100%',
-  },
-  pageTitle: {
-    color: Colors.primary,
+  pageHeader: {
     marginBottom: Spacing.xl,
   },
   card: {
@@ -118,36 +153,45 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.md,
     borderWidth: 1,
     borderColor: Colors.border,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 12,
-    elevation: 2,
   },
-  iconContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: Colors.accent,
+  emojiTile: {
+    width: 52,
+    height: 52,
+    borderRadius: Layout.radius.md,
+    backgroundColor: Colors.accentSoft,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: Spacing.md,
   },
-  detailsContainer: {
+  emoji: {
+    fontSize: 24,
+  },
+  details: {
     flex: 1,
+    gap: Spacing.xs,
   },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: Spacing.xs,
+    gap: 4,
+  },
+  meta: {
+    color: Colors.textMuted,
   },
   dot: {
-    width: 4,
-    height: 4,
+    width: 3,
+    height: 3,
     borderRadius: 2,
     backgroundColor: Colors.textMuted,
-    marginHorizontal: Spacing.sm,
-  }
+    marginHorizontal: Spacing.xs,
+  },
+  badgeRow: {
+    flexDirection: 'row',
+    gap: Spacing.xs,
+    marginTop: 2,
+  },
+  pressed: {
+    opacity: 0.9,
+    transform: [{ scale: 0.995 }],
+  },
 });
-
-

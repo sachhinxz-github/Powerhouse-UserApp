@@ -2,19 +2,34 @@ import axios from 'axios';
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 
-const getBaseUrl = () => {
-  if (Platform.OS === 'web') return 'http://localhost:8080/api';
-  
-  // Extract the IP address that Expo is currently running on (useful for physical devices on the same Wi-Fi)
+/**
+ * Base URL of the PowerHouse backend (backend/server.js), which listens on
+ * port 3001 and serves routes at the root (no /api prefix).
+ *
+ * On a physical device `localhost` is the device itself, so we reuse the LAN
+ * address Expo is already serving the bundle from. Set EXPO_PUBLIC_API_URL to
+ * override this entirely when pointing at a deployed backend.
+ */
+const BACKEND_PORT = 3001;
+
+export const getBaseUrl = () => {
+  const override = process.env.EXPO_PUBLIC_API_URL;
+  if (override) return override.replace(/\/$/, '');
+
+  if (Platform.OS === 'web') return `http://localhost:${BACKEND_PORT}`;
+
+  // The IP Expo is currently serving from, which the device can already reach.
   const debuggerHost = Constants.expoConfig?.hostUri;
-  const localhost = debuggerHost?.split(':')[0];
-  
-  if (!localhost) {
-    // Fallback for emulators
-    return Platform.OS === 'android' ? 'http://10.0.2.2:8080/api' : 'http://localhost:8080/api';
+  const host = debuggerHost?.split(':')[0];
+
+  if (!host) {
+    // Fallback for emulators: Android maps the host machine to 10.0.2.2.
+    return Platform.OS === 'android'
+      ? `http://10.0.2.2:${BACKEND_PORT}`
+      : `http://localhost:${BACKEND_PORT}`;
   }
-  
-  return `http://${localhost}:8080/api`;
+
+  return `http://${host}:${BACKEND_PORT}`;
 };
 
 export const api = axios.create({

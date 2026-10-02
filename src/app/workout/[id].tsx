@@ -1,24 +1,32 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { StyleSheet, View, ScrollView, Pressable, ActivityIndicator, Image, Text } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, View, Image } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
+import Animated, { FadeInUp } from 'react-native-reanimated';
+import { LinearGradient } from 'expo-linear-gradient';
 
 import { ThemedText } from '@/components/themed-text';
-import { Colors, Spacing, MaxContentWidth, Layout } from '@/constants/theme';
-import { getWorkoutById, Workout } from '../../services/firestore';
+import { Screen } from '@/components/ui/screen';
+import { ScreenHeader } from '@/components/ui/screen-header';
+import { Card } from '@/components/ui/card';
+import { Badge, type BadgeTone } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Colors, Elevation, Layout, Spacing } from '@/constants/theme';
+import { getEmojiForWorkoutType } from '@/utils/workout-icons';
+import { describeExercise, getWorkoutById, normalizeExercises, Workout } from '../../services/firestore';
 
-const getIconForType = (type: string) => {
-  if (type.toLowerCase().includes('cardio') || type.toLowerCase().includes('hiit') || type.toLowerCase().includes('intensity')) return '🏃‍♂️';
-  if (type.toLowerCase().includes('strength') || type.toLowerCase().includes('pump')) return '🏋️‍♂️';
-  if (type.toLowerCase().includes('yoga') || type.toLowerCase().includes('core') || type.toLowerCase().includes('flexibility')) return '🧘‍♀️';
-  return '🦾';
+const INTENSITY_TONE: Record<string, BadgeTone> = {
+  Low: 'success',
+  Medium: 'warning',
+  High: 'danger',
 };
 
 export default function WorkoutDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  
+
   const [workout, setWorkout] = useState<Workout | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -29,7 +37,7 @@ export default function WorkoutDetailScreen() {
           const data = await getWorkoutById(id);
           setWorkout(data);
         } catch (error) {
-          console.error("Failed to load workout:", error);
+          console.error('Failed to load workout:', error);
         } finally {
           setLoading(false);
         }
@@ -40,165 +48,220 @@ export default function WorkoutDetailScreen() {
 
   if (loading) {
     return (
-      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
-        <ActivityIndicator size="large" color={Colors.primary} />
-      </View>
+      <Screen>
+        <ScreenHeader title="Workout" />
+        <Skeleton height={200} radius={Layout.radius.lg} />
+        <Skeleton height={72} radius={Layout.radius.lg} style={{ marginTop: Spacing.xl }} />
+        <Skeleton width="70%" height={16} style={{ marginTop: Spacing.xl }} />
+        <Skeleton width="90%" height={16} style={{ marginTop: Spacing.sm }} />
+      </Screen>
     );
   }
 
   if (!workout) {
     return (
-      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
-        <ThemedText type="body" style={{ color: Colors.textMuted }}>Workout not found.</ThemedText>
-        <Pressable style={styles.startButton} onPress={() => router.back()}>
-           <ThemedText type="heading3" style={{ color: Colors.surface, paddingHorizontal: Spacing.xl }}>Go Back</ThemedText>
-        </Pressable>
-      </View>
+      <Screen>
+        <ScreenHeader title="Workout" />
+        <EmptyState
+          icon="magnify-close"
+          title="Workout not found"
+          message="This routine may have been removed from the catalogue."
+          actionLabel="Go back"
+          onAction={() => router.back()}
+        />
+      </Screen>
     );
   }
 
+  const exercises = normalizeExercises(workout.exercises);
+
+  const stats = [
+    { icon: 'clock-outline' as const, label: 'Duration', value: workout.duration },
+    { icon: 'fire' as const, label: 'Burn', value: workout.calories },
+    { icon: 'lightning-bolt-outline' as const, label: 'Intensity', value: workout.intensity },
+  ];
+
   return (
-    <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: Spacing.xl }}>
-      <SafeAreaView style={styles.safeArea}>
-        
-        {/* Header */}
-        <View style={styles.header}>
-          <Pressable onPress={() => router.back()} style={styles.backBtn}>
-            <MaterialCommunityIcons name="arrow-left" size={28} color={Colors.primary} />
-          </Pressable>
-          <ThemedText type="heading2" style={{ color: Colors.primary }}>{workout.title}</ThemedText>
-          <View style={{ width: 28 }} />
-        </View>
+    <Screen>
+      <ScreenHeader title={workout.title} subtitle={workout.type} />
 
-        {/* Image Header */}
-        {workout.image && (
-          <Image source={{ uri: workout.image }} style={styles.heroImage} />
-        )}
-
-        {/* Info */}
-        <View style={styles.infoCard}>
-          <View style={styles.infoRow}>
-            <Text style={{ fontSize: 24 }}>⏱️</Text>
-            <ThemedText type="defaultSemiBold" style={{ color: Colors.primary, marginLeft: Spacing.sm }}>
-              {workout.duration}
-            </ThemedText>
-          </View>
-          <View style={styles.infoRow}>
-            <Text style={{ fontSize: 24 }}>{getIconForType(workout.type)}</Text>
-            <ThemedText type="defaultSemiBold" style={{ color: Colors.primary, marginLeft: Spacing.sm }}>
-              {workout.type}
-            </ThemedText>
-          </View>
-          <View style={styles.infoRow}>
-            <Text style={{ fontSize: 24 }}>🔥</Text>
-            <ThemedText type="defaultSemiBold" style={{ color: Colors.primary, marginLeft: Spacing.sm }}>
-              {workout.calories}
-            </ThemedText>
-          </View>
-        </View>
-
-        {/* Description */}
-        {workout.description && (
-          <ThemedText type="body" style={{ color: Colors.textMuted, marginBottom: Spacing.xl }}>
-            {workout.description}
-          </ThemedText>
-        )}
-
-        {/* Exercises */}
-        <ThemedText type="heading3" style={styles.sectionTitle}>Workout Plan</ThemedText>
-        
-        {workout.exercises && workout.exercises.map((exercise: string, index: number) => (
-          <View key={index} style={styles.exerciseCard}>
-            <View style={styles.exerciseIndex}>
-              <ThemedText type="smallBold" style={{ color: Colors.surface }}>{index + 1}</ThemedText>
+      {/* Hero */}
+      <Animated.View entering={FadeInUp.delay(60).springify()}>
+        <View style={[styles.heroWrap, Elevation.md]}>
+          {workout.image ? (
+            <Image source={{ uri: workout.image }} style={styles.heroImage} resizeMode="cover" />
+          ) : (
+            <View style={styles.heroFallback}>
+              <ThemedText style={styles.heroEmoji}>
+                {getEmojiForWorkoutType(workout.type)}
+              </ThemedText>
             </View>
-            <ThemedText type="defaultSemiBold" style={{ color: Colors.primary }}>{exercise}</ThemedText>
+          )}
+
+          {/* Scrim keeps the badges legible over any photo. */}
+          <LinearGradient
+            colors={['transparent', 'rgba(21,23,61,0.75)']}
+            style={styles.heroScrim}
+          />
+
+          <View style={styles.heroBadges}>
+            <Badge label={workout.intensity} tone={INTENSITY_TONE[workout.intensity] ?? 'neutral'} />
+            <Badge label={workout.type} tone="accent" />
           </View>
-        ))}
+        </View>
+      </Animated.View>
 
-        {/* Start Button */}
-        <Pressable style={styles.startButton} onPress={() => alert('Workout Started!')}>
-          <ThemedText type="heading3" style={{ color: Colors.surface }}>Start Workout</ThemedText>
-        </Pressable>
+      {/* Stats */}
+      <Animated.View entering={FadeInUp.delay(120).springify()}>
+        <Card style={styles.statsCard}>
+          {stats.map((stat, index) => (
+            <View key={stat.label} style={styles.statWrap}>
+              {index > 0 ? <View style={styles.statDivider} /> : null}
+              <View style={styles.stat}>
+                <MaterialCommunityIcons name={stat.icon} size={18} color={Colors.accent} />
+                <ThemedText type="defaultSemiBold" style={{ color: Colors.primary }} numberOfLines={1}>
+                  {stat.value}
+                </ThemedText>
+                <ThemedText type="label" style={{ color: Colors.textMuted }}>{stat.label}</ThemedText>
+              </View>
+            </View>
+          ))}
+        </Card>
+      </Animated.View>
 
-      </SafeAreaView>
-    </ScrollView>
+      {/* Description */}
+      {workout.description ? (
+        <Animated.View entering={FadeInUp.delay(180).springify()}>
+          <ThemedText type="body" style={styles.description}>{workout.description}</ThemedText>
+        </Animated.View>
+      ) : null}
+
+      {/* Exercises */}
+      <Animated.View entering={FadeInUp.delay(240).springify()}>
+        <View style={styles.planHeader}>
+          <ThemedText type="subtitle" style={{ color: Colors.primary }}>The plan</ThemedText>
+          <ThemedText type="small" style={{ color: Colors.textMuted }}>
+            {exercises.length} exercises
+          </ThemedText>
+        </View>
+
+        {exercises.map((exercise, index) => {
+          const target = describeExercise(exercise);
+          return (
+            <View key={`${exercise.name}-${index}`} style={styles.exerciseRow}>
+              <View style={styles.exerciseIndex}>
+                <ThemedText type="smallBold" style={{ color: Colors.accent }}>{index + 1}</ThemedText>
+              </View>
+              <View style={{ flex: 1 }}>
+                <ThemedText type="defaultSemiBold" style={{ color: Colors.primary }}>
+                  {exercise.name}
+                </ThemedText>
+                {target ? (
+                  <ThemedText type="caption" style={{ color: Colors.textMuted }}>{target}</ThemedText>
+                ) : null}
+              </View>
+            </View>
+          );
+        })}
+      </Animated.View>
+
+      <Animated.View entering={FadeInUp.delay(300).springify()}>
+        <Button
+          label="Start workout"
+          icon="play"
+          onPress={() => router.push(`/session/${workout.id}` as any)}
+          disabled={exercises.length === 0}
+          style={{ marginTop: Spacing.xl }}
+          accessibilityHint="Opens the guided session player"
+        />
+      </Animated.View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.lg,
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    width: '100%',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: Spacing.xl,
-  },
-  backBtn: {
-    padding: Spacing.xs,
+  heroWrap: {
+    height: 200,
+    borderRadius: Layout.radius.xl,
+    overflow: 'hidden',
+    backgroundColor: Colors.primarySoft,
+    marginBottom: Spacing.lg,
   },
   heroImage: {
     width: '100%',
-    height: 200,
-    borderRadius: Layout.radius.lg,
-    marginBottom: Spacing.xl,
+    height: '100%',
   },
-  infoCard: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    backgroundColor: Colors.surface,
-    padding: Spacing.lg,
-    borderRadius: Layout.radius.lg,
-    marginBottom: Spacing.xl,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  infoRow: {
-    flexDirection: 'row',
+  heroFallback: {
+    flex: 1,
     alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.accentSoft,
   },
-  sectionTitle: {
-    color: Colors.primary,
+  heroEmoji: {
+    fontSize: 64,
+    lineHeight: 76,
+  },
+  heroScrim: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 96,
+  },
+  heroBadges: {
+    position: 'absolute',
+    left: Spacing.md,
+    bottom: Spacing.md,
+    flexDirection: 'row',
+    gap: Spacing.xs,
+  },
+  statsCard: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    marginBottom: Spacing.xl,
+  },
+  statWrap: {
+    flex: 1,
+    flexDirection: 'row',
+  },
+  stat: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 3,
+  },
+  statDivider: {
+    width: 1,
+    backgroundColor: Colors.border,
+    marginHorizontal: Spacing.sm,
+  },
+  description: {
+    color: Colors.textMuted,
+    marginBottom: Spacing.xl,
+  },
+  planHeader: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
     marginBottom: Spacing.md,
   },
-  exerciseCard: {
+  exerciseRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: Spacing.md,
     backgroundColor: Colors.surface,
-    padding: Spacing.md,
+    paddingVertical: Spacing.md,
+    paddingHorizontal: Spacing.lg,
     borderRadius: Layout.radius.md,
     marginBottom: Spacing.sm,
     borderWidth: 1,
     borderColor: Colors.border,
   },
   exerciseIndex: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: Colors.primary,
+    width: 28,
+    height: 28,
+    borderRadius: Layout.radius.full,
+    backgroundColor: Colors.accentSoft,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: Spacing.md,
-  },
-  startButton: {
-    backgroundColor: Colors.accent,
-    paddingVertical: Spacing.lg,
-    borderRadius: Layout.radius.lg,
-    alignItems: 'center',
-    marginTop: Spacing.xl,
   },
 });

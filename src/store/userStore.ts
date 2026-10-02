@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { onAuthStateChanged, signOut as firebaseSignOut, User as FirebaseUser, Unsubscribe } from 'firebase/auth';
 import { Alert } from 'react-native';
+import { NO_PLAN_LABEL } from '@/constants/membership';
 import { auth } from '../services/firebaseConfig';
 import { getUserProfile, saveUserProfile, UserProfile, PaymentMethod } from '../services/firestore';
 
@@ -9,15 +10,31 @@ export interface User {
   name: string;
   email: string;
   phone?: string;
-  address?: string;
+  isOnboarded?: boolean;
+  age?: string;
+  gender?: string;
+  height?: string;
+  weight?: string;
+  fitnessGoal?: string;
+  fitnessLevel?: string;
+  workoutPreferences?: string[];
   membershipPlan: string;
   membershipExpiry: string;
   avatar: string | null;
   notificationPreferences?: {
-    classReminders: boolean;
+    /** @deprecated Class booking was removed; kept so old documents still parse. */
+    classReminders?: boolean;
     promotions: boolean;
     workoutSummaries: boolean;
   };
+  /** Plan id the member last requested, pending staff confirmation. */
+  pendingPlanId?: string | null;
+  notificationChannels?: {
+    push: boolean;
+    email: boolean;
+    sms: boolean;
+  };
+  pushToken?: string | null;
   paymentMethods?: PaymentMethod[];
 }
 
@@ -27,31 +44,32 @@ interface UserState {
   isLoading: boolean;
   initAuthListener: () => Unsubscribe;
   setUser: (user: FirebaseUser | null) => Promise<void>;
+  /** Persists only the supplied fields. Rolls back local state and rethrows if the write fails. */
   updateUser: (data: Partial<User>) => Promise<void>;
   logout: () => Promise<void>;
 }
 
-export const useUserStore = create<UserState>((set) => ({
+export const useUserStore = create<UserState>((set, get) => ({
   user: null,
   isLoggedIn: false,
   isLoading: true,
-  
+
   setUser: async (firebaseUser: FirebaseUser | null) => {
     try {
       if (firebaseUser) {
-        let profile = await getUserProfile(firebaseUser.uid);
-        
+        let profile: UserProfile | null = await getUserProfile(firebaseUser.uid);
+
         if (!profile) {
           // If it's a new user, create a default profile in Firestore
           profile = {
             id: firebaseUser.uid,
             name: firebaseUser.displayName || 'Gym Member',
             email: firebaseUser.email || '',
-            membershipPlan: 'Basic Membership',
+            isOnboarded: false,
+            membershipPlan: NO_PLAN_LABEL,
             membershipExpiry: 'N/A',
             avatar: firebaseUser.photoURL,
             notificationPreferences: {
-              classReminders: true,
               promotions: false,
               workoutSummaries: true,
             },
@@ -92,16 +110,22 @@ export const useUserStore = create<UserState>((set) => ({
   },
 
   updateUser: async (data: Partial<User>) => {
-    const currentUser = useUserStore.getState().user;
-    if (!currentUser) return;
-    
-    const updatedUser = { ...currentUser, ...data };
-    set({ user: updatedUser });
-    
+    const previousUser = get().user;
+    if (!previousUser) return;
+
+    // Apply optimistically so the UI stays responsive...
+    set({ user: { ...previousUser, ...data } });
+
     try {
-      await saveUserProfile(currentUser.id, updatedUser);
+      // ...but persist only the fields that actually changed. Writing the whole
+      // user object re-uploaded the base64 avatar on every unrelated edit.
+      await saveUserProfile(previousUser.id, data);
     } catch (error) {
+      // Roll back so the UI never shows a save that didn't happen, and let the
+      // calling screen surface the failure to the member.
+      set({ user: previousUser });
       console.error('Failed to update user profile in Firestore:', error);
+      throw error;
     }
   },
 
