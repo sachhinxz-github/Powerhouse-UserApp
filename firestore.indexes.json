@@ -1,0 +1,24 @@
+{
+  "//": "Composite indexes required by the app's queries. Firestore needs one for every query that filters on one field and orders by another. Deploy with: firebase deploy --only firestore:indexes",
+  "indexes": [
+    {
+      "//": "checkins: where('userId','==',uid) + orderBy('day','desc') - check-in history and streak",
+      "collectionGroup": "checkins",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "userId", "order": "ASCENDING" },
+        { "fieldPath": "day", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "//": "workoutLogs: where('userId','==',uid) + orderBy('completedAt','desc') - session history and profile stats",
+      "collectionGroup": "workoutLogs",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "userId", "order": "ASCENDING" },
+        { "fieldPath": "completedAt", "order": "DESCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

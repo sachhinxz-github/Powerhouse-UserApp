@@ -1,0 +1,81 @@
+rules_version = '2';
+
+// Deploy with:  firebase deploy --only firestore:rules
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Staff accounts are minted with a custom claim via the Admin SDK.
+    function isStaff() {
+      return isSignedIn() && request.auth.token.admin == true;
+    }
+
+    // A member may read and write only their own profile document, and may not
+    // grant themselves a different membership than staff assigned.
+    match /users/{userId} {
+      allow read: if isSignedIn() && request.auth.uid == userId;
+      allow create: if isSignedIn() && request.auth.uid == userId;
+      allow update: if isSignedIn() && request.auth.uid == userId
+                    && request.resource.data.diff(resource.data)
+                         .affectedKeys()
+                         .hasAny(['membershipPlan', 'membershipExpiry']) == false;
+      allow delete: if false;
+      allow read, write: if isStaff();
+    }
+
+    // Shared catalogue: readable by any signed-in member, written only by staff
+    // (or the seed script running as a staff account).
+    match /workouts/{workoutId} {
+      allow read: if isSignedIn();
+      allow write: if isStaff();
+    }
+
+    // Attendance. Deterministic id "<uid>__<YYYY-MM-DD>" means the rule can
+    // confirm ownership, and one member cannot log a visit for anyone else.
+    // Records are immutable once written: a member may create today's check-in
+    // but never edit or delete their attendance history.
+    match /checkins/{checkInId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn()
+                    && request.resource.data.userId == request.auth.uid
+                    && checkInId == request.auth.uid + '__' + request.resource.data.day;
+      // Check-out is the only permitted edit, and only to close an open visit.
+      allow update: if isSignedIn()
+                    && resource.data.userId == request.auth.uid
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(['checkOutAt', 'durationMinutes'])
+                    && resource.data.checkOutAt == null
+                    && request.resource.data.durationMinutes is int
+                    && request.resource.data.durationMinutes >= 0;
+      allow delete: if false;
+      allow read, write: if isStaff();
+    }
+
+    // Completed workout sessions. Append-only for members.
+    match /workoutLogs/{logId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn()
+                    && request.resource.data.userId == request.auth.uid
+                    && request.resource.data.durationSeconds is int
+                    && request.resource.data.durationSeconds >= 0;
+      allow update, delete: if false;
+      allow read, write: if isStaff();
+    }
+
+    // Membership plan requests. The member may create or update their own
+    // request, but only as `pending` - staff move it to approved/rejected and
+    // apply the plan, because members cannot edit their own membership fields.
+    match /membershipRequests/{requestId} {
+      allow read: if isSignedIn() && requestId == request.auth.uid;
+      allow create, update: if isSignedIn()
+                            && requestId == request.auth.uid
+                            && request.resource.data.userId == request.auth.uid
+                            && request.resource.data.status in ['pending', 'rejected'];
+      allow delete: if false;
+      allow read, write: if isStaff();
+    }
+  }
+}
