@@ -12,6 +12,7 @@ import { IconChip } from '@/components/ui/icon-chip';
 import { Colors, Elevation, Layout, Spacing } from '@/constants/theme';
 import { useUserStore } from '../../store/userStore';
 import { registerForPush, sendTestNotification } from '../../services/push';
+import { ReminderSettings } from '@/components/reminder-settings';
 
 type ToggleRowProps = {
   icon: React.ComponentProps<typeof MaterialCommunityIcons>['name'];
@@ -216,6 +217,11 @@ Delivery channels are saved to your account. Push needs a development build.
             onValueChange={setPromotions}
           />
         </View>
+      </Animated.View>
+
+      <Animated.View entering={FadeInDown.delay(150).springify()} style={styles.section}>
+        <ThemedText type="label" style={styles.sectionTitle}>Training</ThemedText>
+        <ReminderSettings />
       </Animated.View>
 
       <Animated.View entering={FadeInDown.delay(180).springify()}>

@@ -3,7 +3,8 @@ import { onAuthStateChanged, signOut as firebaseSignOut, User as FirebaseUser, U
 import { Alert } from 'react-native';
 import { NO_PLAN_LABEL } from '@/constants/membership';
 import { auth } from '../services/firebaseConfig';
-import { getUserProfile, saveUserProfile, UserProfile, PaymentMethod } from '../services/firestore';
+import type { ReminderSchedule } from '../services/push';
+import { getUserProfile, saveUserProfile, UserProfile, PaymentMethod, type ActiveProgram } from '../services/firestore';
 
 export interface User {
   id: string;
@@ -36,6 +37,12 @@ export interface User {
   };
   pushToken?: string | null;
   paymentMethods?: PaymentMethod[];
+  /** Workout ids (catalogue or custom) the member starred. */
+  favoriteWorkoutIds?: string[];
+  /** Multi-week program the member is following, if any. */
+  activeProgram?: ActiveProgram | null;
+  /** Weekly local workout reminders. */
+  workoutReminders?: ReminderSchedule;
 }
 
 interface UserState {

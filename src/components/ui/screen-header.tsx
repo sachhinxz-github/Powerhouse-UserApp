@@ -10,7 +10,16 @@ import { Colors, Layout, Spacing } from '@/constants/theme';
  * screen re-declared this with a bare `<View style={{ width: 28 }} />` spacer
  * and no accessibility role on the back control.
  */
-export function ScreenHeader({ title, subtitle }: { title: string; subtitle?: string }) {
+export function ScreenHeader({
+  title,
+  subtitle,
+  right,
+}: {
+  title: string;
+  subtitle?: string;
+  /** Optional action in the top-right, e.g. a favourite toggle. Same size as the back button. */
+  right?: React.ReactNode;
+}) {
   const router = useRouter();
 
   return (
@@ -37,7 +46,7 @@ export function ScreenHeader({ title, subtitle }: { title: string; subtitle?: st
       </View>
 
       {/* Balances the back button so the title stays optically centred. */}
-      <View style={styles.spacer} />
+      <View style={styles.spacer}>{right}</View>
     </View>
   );
 }

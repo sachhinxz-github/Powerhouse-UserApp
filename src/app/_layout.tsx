@@ -1,11 +1,15 @@
 import { useEffect } from 'react';
-import { DefaultTheme, ThemeProvider, Stack } from 'expo-router';
+import { DefaultTheme, ThemeProvider, Stack, useRouter, type ErrorBoundaryProps } from 'expo-router';
+import { Pressable, Text, View } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import OnboardingScreen from '@/components/onboarding-screen';
 import LoginScreen from './login';
 import { useUserStore } from '../store/userStore';
+import { flushPendingLogs } from '../services/offline';
+import { subscribeToNotificationTaps } from '../services/push';
+import { Colors, Spacing } from '@/constants/theme';
 
 // Keep the splash screen visible while we determine auth state
 SplashScreen.preventAutoHideAsync();
@@ -18,6 +22,19 @@ export default function RootLayout() {
     const unsubscribe = initAuthListener();
     return () => unsubscribe();
   }, [initAuthListener]);
+
+  // Tapping a reminder opens the screen it points at.
+  const router = useRouter();
+  useEffect(() => subscribeToNotificationTaps(url => router.push(url as any)), [router]);
+
+  // Push any workouts that were saved while offline.
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId) return;
+    flushPendingLogs(userId)
+      .then(count => count > 0 && console.log(`Synced ${count} offline workout log(s).`))
+      .catch(error => console.warn('Offline log sync failed:', error));
+  }, [userId]);
 
   // Hide the splash screen as soon as loading finishes (whether logged in or not)
   useEffect(() => {
@@ -60,5 +77,31 @@ export default function RootLayout() {
         )
       )}
     </ThemeProvider>
+  );
+}
+
+/**
+ * Last line of defence: a render crash anywhere shows this instead of a white
+ * screen, with a way to recover. Expo Router wraps the route tree in it.
+ */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  console.error('Unhandled render error:', error);
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: Spacing.xl, backgroundColor: Colors.background, gap: Spacing.md }}>
+      <Text style={{ fontSize: 44 }}>😵</Text>
+      <Text style={{ fontSize: 20, fontWeight: '700', color: Colors.primary, textAlign: 'center' }}>
+        Something went wrong
+      </Text>
+      <Text style={{ fontSize: 15, color: Colors.textMuted, textAlign: 'center' }}>
+        The app hit an unexpected error. Your saved workouts are safe.
+      </Text>
+      <Pressable
+        onPress={retry}
+        accessibilityRole="button"
+        style={{ backgroundColor: Colors.accent, paddingVertical: Spacing.md, paddingHorizontal: Spacing.xl, borderRadius: 999 }}
+      >
+        <Text style={{ color: Colors.surface, fontWeight: '700' }}>Try again</Text>
+      </Pressable>
+    </View>
   );
 }

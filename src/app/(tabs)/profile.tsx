@@ -47,6 +47,18 @@ const MENU: MenuLink[] = [
     description: 'Every session you have logged',
   },
   {
+    href: '/stats',
+    icon: 'chart-bar',
+    label: 'Stats & records',
+    description: 'Streaks, weekly minutes, and personal bests',
+  },
+  {
+    href: '/exercises',
+    icon: 'book-open-variant',
+    label: 'Exercise library',
+    description: 'How to do every move, step by step',
+  },
+  {
     href: '/profile/personal-info',
     icon: 'account-edit-outline',
     label: 'Personal information',

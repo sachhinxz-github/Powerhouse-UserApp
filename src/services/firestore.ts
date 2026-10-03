@@ -8,6 +8,9 @@ import {
   FirestoreError,
 } from 'firebase/firestore';
 import { db } from './firebaseConfig';
+import { getCustomWorkout, isCustomWorkoutId } from './custom-workouts';
+import type { ReminderSchedule } from './push';
+import type { WorkoutCategory, WorkoutFormat, WorkoutLevel } from '../constants/workout-types';
 
 export interface PaymentMethod {
   id: string;
@@ -16,6 +19,14 @@ export interface PaymentMethod {
   expiryMonth: string;
   expiryYear: string;
   isDefault: boolean;
+}
+
+export interface ActiveProgram {
+  programId: string;
+  /** ISO date the member enrolled. */
+  startedAt: string;
+  /** Day keys like "w1d2" the member has finished. */
+  completedDays: string[];
 }
 
 export interface UserProfile {
@@ -51,6 +62,12 @@ export interface UserProfile {
   /** Expo push token for this account, set once permission is granted. */
   pushToken?: string | null;
   paymentMethods?: PaymentMethod[];
+  /** Workout ids (catalogue or custom) the member starred. */
+  favoriteWorkoutIds?: string[];
+  /** Multi-week program the member is following, if any. */
+  activeProgram?: ActiveProgram | null;
+  /** Weekly local workout reminders. */
+  workoutReminders?: ReminderSchedule;
 }
 
 /**
@@ -66,21 +83,46 @@ export interface Exercise {
   /** Free-form so it can hold '12', '30s', 'AMRAP', or 'to failure'. */
   reps?: string;
   restSeconds?: number;
+  /** Hold length for `timed` workouts, and per-exercise work time for `interval`. */
+  durationSeconds?: number;
+  /** Target for `distance` workouts. */
+  distanceKm?: number;
   notes?: string;
 }
 
 export type StoredExercise = string | Exercise;
 
+/**
+ * A catalogue entry. Everything below `description` was added later and is
+ * optional: older documents are interpreted through the resolvers in
+ * constants/workout-types.ts rather than migrated.
+ */
 export interface Workout {
   id?: string;
   title: string;
-  type: string;
+  /** Legacy free-text category, e.g. "High Intensity". Superseded by `category`. */
+  type?: string;
   duration: string;
   intensity: 'Low' | 'Medium' | 'High';
   calories: string;
   image: string;
   exercises: StoredExercise[];
   description?: string;
+
+  category?: WorkoutCategory;
+  format?: WorkoutFormat;
+  level?: WorkoutLevel;
+  durationMin?: number;
+  equipment?: string[];
+  muscleGroups?: string[];
+
+  /** interval: how many times the exercise list repeats. */
+  rounds?: number;
+  /** interval: default work/rest per exercise when the exercise sets none. */
+  workSeconds?: number;
+  restSeconds?: number;
+  /** amrap / emom: total length of the clock. */
+  timeCapMin?: number;
 }
 
 /** Widens legacy string exercises into the structured form. */
@@ -89,11 +131,21 @@ export const normalizeExercises = (exercises: StoredExercise[] = []): Exercise[]
     .map(entry => (typeof entry === 'string' ? { name: entry } : entry))
     .filter(entry => !!entry?.name);
 
+/** "45s" under a minute, "2 min" or "1:30" above. */
+export const formatSeconds = (seconds: number): string => {
+  if (seconds < 60) return `${seconds}s`;
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return secs === 0 ? `${mins} min` : `${mins}:${String(secs).padStart(2, '0')}`;
+};
+
 /** Human-readable target, e.g. "3 x 12" or "30s". Empty when unspecified. */
 export const describeExercise = (exercise: Exercise): string => {
   if (exercise.sets && exercise.reps) return `${exercise.sets} x ${exercise.reps}`;
   if (exercise.reps) return exercise.reps;
   if (exercise.sets) return `${exercise.sets} sets`;
+  if (exercise.distanceKm) return `${exercise.distanceKm} km`;
+  if (exercise.durationSeconds) return formatSeconds(exercise.durationSeconds);
   return '';
 };
 
@@ -145,7 +197,10 @@ export const getWorkouts = async (): Promise<Workout[]> => {
   return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }) as Workout);
 };
 
+/** Catalogue or member-built workout; the id prefix says which collection. */
 export const getWorkoutById = async (id: string): Promise<Workout | null> => {
+  if (isCustomWorkoutId(id)) return getCustomWorkout(id);
+
   const docRef = doc(db, 'workouts', id);
   const docSnap = await getDoc(docRef);
   if (docSnap.exists()) {

@@ -11,6 +11,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { IconChip } from '@/components/ui/icon-chip';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ForYou } from '@/components/for-you';
 import { Colors, Elevation, Layout, Spacing } from '@/constants/theme';
 import { findPlanByName, formatInr } from '@/constants/membership';
 import { useUserStore } from '../../store/userStore';
@@ -233,6 +234,9 @@ export default function HomeScreen() {
           </LinearGradient>
         </Pressable>
       </Animated.View>
+
+      {/* Program progress and recommendations */}
+      <ForYou />
 
       {/* Today's visit */}
       <Animated.View entering={FadeInUp.delay(240).springify()}>

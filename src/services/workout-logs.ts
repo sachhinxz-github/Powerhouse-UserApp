@@ -11,6 +11,19 @@ import {
   FirestoreError,
 } from 'firebase/firestore';
 import { db } from './firebaseConfig';
+import type { WorkoutCategory, WorkoutFormat } from '../constants/workout-types';
+
+/** One completed set. Either field may be missing (e.g. bodyweight moves). */
+export interface SetEntry {
+  weightKg?: number;
+  reps?: number;
+}
+
+/** What was actually lifted for one exercise in a `sets` session. */
+export interface ExerciseLog {
+  name: string;
+  sets: SetEntry[];
+}
 
 export interface WorkoutLog {
   id?: string;
@@ -25,14 +38,26 @@ export interface WorkoutLog {
   totalExercises: number;
   /** True when every exercise was ticked off rather than finishing early. */
   finished: boolean;
+  /** Snapshot of the workout's category and player at the time it was done. */
+  category?: WorkoutCategory;
+  format?: WorkoutFormat;
+  /** amrap: full rounds completed. interval: rounds reached. */
+  rounds?: number;
+  /** distance: what the member actually covered. */
+  distanceKm?: number;
+  /** sets: per-set weight and reps, only for sets the member ticked off. */
+  exercises?: ExerciseLog[];
 }
 
 export type NewWorkoutLog = Omit<WorkoutLog, 'id' | 'completedAt'>;
 
 /** Records a finished (or abandoned) workout session. */
 export const logWorkout = async (log: NewWorkoutLog): Promise<string> => {
+  // Firestore rejects `undefined` values, and the optional per-format fields
+  // are often absent.
+  const fields = Object.fromEntries(Object.entries(log).filter(([, v]) => v !== undefined));
   const ref = await addDoc(collection(db, 'workoutLogs'), {
-    ...log,
+    ...fields,
     completedAt: Timestamp.now(),
   });
   return ref.id;

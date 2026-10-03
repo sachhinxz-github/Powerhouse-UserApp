@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 
@@ -34,6 +34,21 @@ const formatDate = (log: WorkoutLog) => {
   } catch {
     return '';
   }
+};
+
+/** One line describing what was done, tailored to the workout format. */
+const describeLog = (log: WorkoutLog) => {
+  if (log.format === 'distance' && log.distanceKm) return `${log.distanceKm} km`;
+  if (log.format === 'amrap' && log.rounds !== undefined) return `${log.rounds} rounds`;
+  if (log.exercises?.length) {
+    const volume = log.exercises.reduce(
+      (sum, e) => sum + e.sets.reduce((s, set) => s + (set.weightKg ?? 0) * (set.reps ?? 0), 0),
+      0,
+    );
+    const sets = log.exercises.reduce((sum, e) => sum + e.sets.length, 0);
+    return `${sets} sets${volume > 0 ? ` · ${Math.round(volume).toLocaleString()} kg` : ''}`;
+  }
+  return `${log.completedExercises} of ${log.totalExercises} exercises`;
 };
 
 const formatTime = (log: WorkoutLog) => {
@@ -132,8 +147,14 @@ export default function HistoryScreen() {
         />
       ) : (
         logs.map((log, index) => (
-          <Animated.View
+          <Pressable
             key={log.id}
+            onPress={() => router.push(`/workout/${log.workoutId}` as any)}
+            accessibilityRole="button"
+            accessibilityHint="Opens this workout so you can do it again"
+            style={({ pressed }) => pressed && { opacity: 0.85 }}
+          >
+          <Animated.View
             entering={FadeInUp.delay(Math.min(index, 8) * 50).springify()}
             style={[styles.row, Elevation.sm]}
           >
@@ -158,7 +179,7 @@ export default function HistoryScreen() {
                 </ThemedText>
               </View>
               <ThemedText type="caption" style={{ color: Colors.textMuted }}>
-                {log.completedExercises} of {log.totalExercises} exercises · {formatTime(log)}
+                {describeLog(log)} · {formatTime(log)}
               </ThemedText>
             </View>
 
@@ -167,6 +188,7 @@ export default function HistoryScreen() {
               tone={log.finished ? 'success' : 'warning'}
             />
           </Animated.View>
+          </Pressable>
         ))
       )}
     </Screen>

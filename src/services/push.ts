@@ -171,3 +171,101 @@ export async function sendTestNotification(): Promise<boolean> {
     return false;
   }
 }
+
+// ---------------------------------------------------------------------------
+// Workout reminders (local, repeating weekly). Work in Expo Go too.
+// ---------------------------------------------------------------------------
+
+export interface ReminderSchedule {
+  enabled: boolean;
+  /** 1 = Sunday ... 7 = Saturday, as expo-notifications' weekly trigger expects. */
+  weekdays: number[];
+  hour: number;
+  minute: number;
+}
+
+const REMINDER_KIND = 'workout-reminder';
+
+const REMINDER_MESSAGES = [
+  'Time to train! Your workout is waiting.',
+  'Show up for yourself today. 💪',
+  'A short session beats no session. Let’s go!',
+  'Your future self says thanks. Time to move.',
+];
+
+export type ReminderOutcome = 'scheduled' | 'cleared' | 'denied' | 'unsupported';
+
+/**
+ * Replaces any existing workout reminders with the given schedule. Only
+ * notifications this function created (tagged by `data.kind`) are cancelled,
+ * so a test notification or future reminder types are left alone.
+ */
+export async function scheduleWorkoutReminders(schedule: ReminderSchedule): Promise<ReminderOutcome> {
+  if (Platform.OS === 'web') return 'unsupported';
+  const Notifications = loadNotifications();
+  if (!Notifications) return 'unsupported';
+
+  try {
+    configureHandlerOnce(Notifications);
+    await ensureAndroidChannel(Notifications);
+
+    const existing = await Notifications.getAllScheduledNotificationsAsync();
+    await Promise.all(
+      existing
+        .filter(request => request.content.data?.kind === REMINDER_KIND)
+        .map(request => Notifications.cancelScheduledNotificationAsync(request.identifier)),
+    );
+
+    if (!schedule.enabled || schedule.weekdays.length === 0) return 'cleared';
+
+    const permission = await Notifications.getPermissionsAsync();
+    let granted = permission.granted;
+    if (!granted && permission.canAskAgain) {
+      granted = (await Notifications.requestPermissionsAsync()).granted;
+    }
+    if (!granted) return 'denied';
+
+    await Promise.all(
+      schedule.weekdays.map((weekday, i) =>
+        Notifications.scheduleNotificationAsync({
+          content: {
+            title: 'PowerHouse',
+            body: REMINDER_MESSAGES[i % REMINDER_MESSAGES.length],
+            data: { kind: REMINDER_KIND, url: '/workouts' },
+          },
+          trigger: {
+            type: Notifications.SchedulableTriggerInputTypes.WEEKLY,
+            weekday,
+            hour: schedule.hour,
+            minute: schedule.minute,
+            channelId: 'default',
+          },
+        }),
+      ),
+    );
+    return 'scheduled';
+  } catch (error) {
+    console.warn('Could not schedule workout reminders:', error);
+    return 'unsupported';
+  }
+}
+
+/**
+ * Calls `onOpen(url)` when the member taps one of our notifications that
+ * carries a `data.url`. Returns an unsubscribe function (a no-op when
+ * notifications are unavailable).
+ */
+export function subscribeToNotificationTaps(onOpen: (url: string) => void): () => void {
+  const Notifications = loadNotifications();
+  if (!Notifications || Platform.OS === 'web') return () => {};
+  try {
+    const subscription = Notifications.addNotificationResponseReceivedListener(response => {
+      const url = response.notification.request.content.data?.url;
+      if (typeof url === 'string' && url.startsWith('/')) onOpen(url);
+    });
+    return () => subscription.remove();
+  } catch (error) {
+    console.warn('Could not listen for notification taps:', error);
+    return () => {};
+  }
+}
