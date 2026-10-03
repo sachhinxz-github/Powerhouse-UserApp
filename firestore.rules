@@ -33,6 +33,27 @@ service cloud.firestore {
       allow write: if isStaff();
     }
 
+    // Member-built workouts: private to the owner, who may freely edit and
+    // delete them. Ownership can never be reassigned on update.
+    match /customWorkouts/{workoutId} {
+      allow read, delete: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isSignedIn()
+                    && request.resource.data.ownerId == request.auth.uid
+                    && workoutId.matches('custom_.*')
+                    && request.resource.data.title is string
+                    && request.resource.data.title.size() <= 60
+                    && request.resource.data.exercises is list
+                    && request.resource.data.exercises.size() <= 30;
+      allow update: if isSignedIn()
+                    && resource.data.ownerId == request.auth.uid
+                    && request.resource.data.ownerId == request.auth.uid
+                    && request.resource.data.title is string
+                    && request.resource.data.title.size() <= 60
+                    && request.resource.data.exercises is list
+                    && request.resource.data.exercises.size() <= 30;
+      allow read, write: if isStaff();
+    }
+
     // Attendance. Deterministic id "<uid>__<YYYY-MM-DD>" means the rule can
     // confirm ownership, and one member cannot log a visit for anyone else.
     // Records are immutable once written: a member may create today's check-in

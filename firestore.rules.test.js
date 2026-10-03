@@ -123,6 +123,43 @@ describe('workouts catalogue', () => {
   });
 });
 
+describe('custom workouts', () => {
+  const mine = { ownerId: MEMBER, title: 'My legs', exercises: ['Squat'] };
+
+  it('lets a member create, read, edit and delete their own', async () => {
+    const db = asMember();
+    await assertSucceeds(setDoc(doc(db, 'customWorkouts', 'custom_a'), mine));
+    await assertSucceeds(getDoc(doc(db, 'customWorkouts', 'custom_a')));
+    await assertSucceeds(updateDoc(doc(db, 'customWorkouts', 'custom_a'), { title: 'Leg day' }));
+    await assertSucceeds(deleteDoc(doc(db, 'customWorkouts', 'custom_a')));
+  });
+
+  it("hides one member's workouts from another", async () => {
+    await seed(db => setDoc(doc(db, 'customWorkouts', 'custom_a'), mine));
+    await assertFails(getDoc(doc(asMember(OTHER), 'customWorkouts', 'custom_a')));
+    await assertFails(updateDoc(doc(asMember(OTHER), 'customWorkouts', 'custom_a'), { title: 'Mine now' }));
+    await assertFails(deleteDoc(doc(asMember(OTHER), 'customWorkouts', 'custom_a')));
+  });
+
+  it('refuses creating one owned by someone else', async () => {
+    await assertFails(setDoc(doc(asMember(), 'customWorkouts', 'custom_b'), { ...mine, ownerId: OTHER }));
+  });
+
+  it('refuses handing ownership to someone else', async () => {
+    await seed(db => setDoc(doc(db, 'customWorkouts', 'custom_a'), mine));
+    await assertFails(updateDoc(doc(asMember(), 'customWorkouts', 'custom_a'), { ownerId: OTHER }));
+  });
+
+  it('requires the custom_ id prefix and bounded content', async () => {
+    const db = asMember();
+    await assertFails(setDoc(doc(db, 'customWorkouts', 'plain-id'), mine));
+    await assertFails(setDoc(doc(db, 'customWorkouts', 'custom_c'), { ...mine, title: 'x'.repeat(61) }));
+    await assertFails(
+      setDoc(doc(db, 'customWorkouts', 'custom_d'), { ...mine, exercises: Array(31).fill('Squat') }),
+    );
+  });
+});
+
 describe('check-ins', () => {
   const todayId = `${MEMBER}__2026-09-30`;
 
