@@ -55,6 +55,17 @@ export const parseCheckInQr = (raw: string): string | null => {
 };
 
 /** Local calendar day key. Uses local time so "today" matches the member's day. */
+/**
+ * Whether a scanned location is one the studio actually prints codes for
+ * (Settings -> Check-in locations in the admin app). With nothing configured,
+ * every location is accepted so a fresh project still works.
+ */
+export const isKnownLocation = (location: string, configured: string[] = []) => {
+  if (configured.length === 0) return true;
+  const key = location.trim().toLowerCase();
+  return configured.some(l => l.trim().toLowerCase() === key);
+};
+
 export const dayKey = (date: Date = new Date()) => {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, '0');

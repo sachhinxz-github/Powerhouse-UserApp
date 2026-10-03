@@ -71,11 +71,13 @@
     "deploy:indexes": "firebase deploy --only firestore:indexes",
     "deploy:firestore": "firebase deploy --only firestore:rules,firestore:indexes",
     "deploy:storage": "firebase deploy --only storage",
-    "emulators": "firebase emulators:start --only firestore,auth",
+    "emulators": "firebase emulators:start --only firestore,auth,storage",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:rules": "firebase emulators:exec --only firestore \"jest --config jest.rules.config.js\"",
-    "test:all": "npm run test && npm run test:rules"
+    "test:all": "npm run test && npm run test:rules",
+    "start:local": "node scripts/start-local.mjs",
+    "seed:local": "node scripts/seed-emulator.mjs"
   },
   "private": true
 }

@@ -25,9 +25,11 @@ import {
   dayKey,
   isActiveVisit,
   parseCheckInQr,
+  isKnownLocation,
   subscribeToRecentCheckIns,
 } from '../services/checkins';
 import { useUserStore } from '../store/userStore';
+import { useContentStore } from '@/store/contentStore';
 
 const formatDay = (day: string) => {
   const [y, m, d] = day.split('-').map(Number);
@@ -151,6 +153,12 @@ export default function CheckInScreen() {
 
       const location = parseCheckInQr(data);
       setScannerOpen(false);
+
+      if (location && !isKnownLocation(location, useContentStore.getState().config.checkInLocations)) {
+        setFeedback({ tone: 'error', text: "That code isn't one of the studio's check-in points. Scan the code at the front desk." });
+        setTimeout(() => { scanLock.current = false; }, 800);
+        return;
+      }
 
       if (!location) {
         setFeedback({ tone: 'error', text: "That doesn't look like a PowerHouse check-in code." });

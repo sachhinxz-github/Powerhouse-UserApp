@@ -28,6 +28,7 @@ import {
   cancelMembershipRequest,
   requestMembershipPlan,
   subscribeToMembershipRequest,
+  recentDecision,
 } from '../services/membership';
 import { useUserStore } from '../store/userStore';
 import { useContentStore } from '@/store/contentStore';
@@ -56,6 +57,7 @@ export default function MembershipScreen() {
   if (!user) return null;
 
   const pending = request?.status === 'pending' ? request : null;
+  const decision = recentDecision(request);
   const activeCategory = PLAN_CATEGORIES.find(c => c.id === category)!;
   const plans = plansForCategory(category, allPlans);
 
@@ -149,6 +151,30 @@ export default function MembershipScreen() {
           <Pressable onPress={withdraw} hitSlop={8} accessibilityRole="button">
             <ThemedText type="smallBold" style={{ color: Colors.expiringText }}>Undo</ThemedText>
           </Pressable>
+        </Animated.View>
+      ) : null}
+
+      {/* Staff decision from the admin app */}
+      {decision ? (
+        <Animated.View
+          entering={FadeInUp.springify()}
+          style={[styles.pending, { backgroundColor: decision.kind === 'approved' ? Colors.activeBg : Colors.expiredBg }]}
+        >
+          <MaterialCommunityIcons
+            name={decision.kind === 'approved' ? 'check-decagram' : 'close-circle-outline'}
+            size={18}
+            color={decision.kind === 'approved' ? Colors.activeText : Colors.expiredText}
+          />
+          <View style={{ flex: 1 }}>
+            <ThemedText type="defaultSemiBold" style={{ color: decision.kind === 'approved' ? Colors.activeText : Colors.expiredText }}>
+              {decision.kind === 'approved' ? `${decision.planName} approved` : `${decision.planName} not approved`}
+            </ThemedText>
+            <ThemedText type="caption" style={{ color: decision.kind === 'approved' ? Colors.activeText : Colors.expiredText }}>
+              {decision.kind === 'approved'
+                ? `Your plan is active until ${user.membershipExpiry}. Thanks for training with us!`
+                : 'Please visit the front desk, or choose another plan below.'}
+            </ThemedText>
+          </View>
         </Animated.View>
       ) : null}
 

@@ -317,7 +317,7 @@ export default function HomeScreen() {
 
       {/* Announcements, published from the admin app */}
       {announcements.length > 0 ? (
-        <Animated.View entering={FadeInUp.delay(300).springify()}>
+        <Animated.View entering={FadeInUp.delay(300).springify()} style={{ marginTop: Spacing.xl }}>
           <ThemedText type="subtitle" style={styles.sectionTitle}>Studio announcements</ThemedText>
           {announcements.map(item => (
             <Card

@@ -24,6 +24,9 @@ export interface MembershipRequest {
   priceInr: number;
   status: MembershipRequestStatus;
   requestedAt: Timestamp;
+  /** Set by staff in the admin app when they approve or decline. */
+  decidedAt?: Timestamp;
+  decidedBy?: string;
 }
 
 /**
@@ -96,3 +99,21 @@ export const subscribeToMembershipRequest = (
       onChange(snapshot.exists() ? ({ id: snapshot.id, ...snapshot.data() } as MembershipRequest) : null),
     onError,
   );
+
+const DECISION_VISIBLE_DAYS = 14;
+
+/**
+ * The staff decision to tell the member about, if any. A member withdrawing
+ * their own request also leaves it 'rejected', so only a request with
+ * `decidedBy` (written by the admin app) counts as a staff decision. Old
+ * decisions stop showing after two weeks.
+ */
+export const recentDecision = (
+  request: MembershipRequest | null,
+  now: Date = new Date(),
+): { kind: 'approved' | 'declined'; planName: string } | null => {
+  if (!request || request.status === 'pending' || !request.decidedBy) return null;
+  const decidedMs = request.decidedAt?.toMillis?.();
+  if (!decidedMs || now.getTime() - decidedMs > DECISION_VISIBLE_DAYS * 86_400_000) return null;
+  return { kind: request.status === 'approved' ? 'approved' : 'declined', planName: request.planName };
+};

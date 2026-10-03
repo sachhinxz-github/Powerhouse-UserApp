@@ -92,11 +92,46 @@ Seeding does not run from the app. Run it once against an account holding the
 SEED_EMAIL=staff@yourgym.com SEED_PASSWORD=... npm run seed
 ```
 
+## Running together with the admin app (local connected mode)
+
+The staff console lives in `../admin`. Both apps share one Firebase project, so
+everything staff do there (approve a plan, verify a check-in, post an
+announcement, edit workouts, programs, the exercise library, prices, the
+workout of the day) appears here live, and everything members do here shows up
+there.
+
+To try that end to end **without deploying anything**, run both apps against
+the Firebase emulators on your PC (Java required, no Firebase login):
+
+```bash
+npm run emulators            # terminal 1, in this folder (keep it running)
+npm run seed:local           # terminal 2: staff + member accounts, catalogue
+npm run start:local          # terminal 2: this app, against the emulators
+cd ../admin && npm run start:local -- --port 8082   # terminal 3: the admin app
+```
+
+Sign in with `member@powerhouse.local / member123` here and
+`staff@powerhouse.local / staff123` in the admin app. Phones on the same Wi-Fi
+work too: the apps find the emulators at the PC's address automatically.
+Emulator UI: http://localhost:4000. `npm run seed:local -- --reset` starts over.
+
+### OneDrive note
+
+If the project sits in OneDrive, synced files become cloud placeholders that
+Metro used to crash on ("Failed to construct transformer ... readlink").
+`metro.config.js` works around it; keep that file in both apps.
+
 ## Theming
 
-The app ships a **single light palette** in `src/constants/theme.ts`. There is
-no dark variant — `app.json` pins `userInterfaceStyle` to `light` and
-`hooks/use-theme.ts` documents what to do if a dark palette is ever added.
+Light and dark palettes live in `src/constants/theme.ts`. `Colors` is a set of
+live tokens (each read returns the active palette's value) and module-level
+style sheets are wrapped in `themed(() => StyleSheet.create(...))` so they
+rebuild when the scheme changes. Members choose **System / Light / Dark** in
+Settings (saved per device); the root layout remounts on a switch.
+
+Token roles matter more than literal colours: `primary` is the strongest ink
+(light in dark mode), `textOnDark` is text on a `primary` fill, and `onBrand`
+is text on purple, photos or fixed dark cards (white in both modes).
 
 ## Checks
 

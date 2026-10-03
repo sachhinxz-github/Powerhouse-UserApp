@@ -12,6 +12,9 @@ import { flushPendingLogs } from '../services/offline';
 import { useContentStore } from '../store/contentStore';
 import { subscribeToUserProfile } from '../services/firestore';
 import { subscribeToNotificationTaps } from '../services/push';
+import { EMULATOR_ACCOUNTS, usingEmulator } from '../services/emulator';
+import { auth } from '../services/firebaseConfig';
+import { signInWithEmailAndPassword } from 'firebase/auth';
 import { Colors, setColorScheme, Spacing } from '@/constants/theme';
 import { useThemeStore } from '../store/themeStore';
 
@@ -33,6 +36,11 @@ export default function RootLayout() {
   useEffect(() => {
     if (__DEV__ && Platform.OS === 'web' && /[?&]demo=1\b/.test(window.location.search)) {
       useUserStore.getState().enterDemoMode();
+    }
+    // DEV + web + local emulator only: `?as=member` signs in the seeded account.
+    if (__DEV__ && Platform.OS === 'web' && usingEmulator && /[?&]as=member\b/.test(window.location.search)) {
+      const { email, password } = EMULATOR_ACCOUNTS.member;
+      signInWithEmailAndPassword(auth, email, password).catch(error => console.warn('Emulator sign-in failed', error));
     }
   }, []);
 

@@ -1,8 +1,9 @@
 import { initializeApp, getApp, getApps } from 'firebase/app';
 // @ts-ignore - TS doesn't recognize getReactNativePersistence in some v12 configs
-import { getAuth, initializeAuth, Auth, getReactNativePersistence } from 'firebase/auth';
-import { getFirestore, initializeFirestore, memoryLocalCache, Firestore } from 'firebase/firestore';
-import { getStorage } from 'firebase/storage';
+import { getAuth, initializeAuth, Auth, getReactNativePersistence, connectAuthEmulator } from 'firebase/auth';
+import { getFirestore, initializeFirestore, memoryLocalCache, Firestore, connectFirestoreEmulator } from 'firebase/firestore';
+import { getStorage, connectStorageEmulator } from 'firebase/storage';
+import { EMULATOR_HOST } from './emulator';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // TODO: Replace with your Firebase project configuration
@@ -44,6 +45,19 @@ try {
 }
 
 let storage = getStorage(app);
+
+// Local connected mode (npm run start:local): use the emulators on this PC.
+if (EMULATOR_HOST) {
+  try {
+    connectAuthEmulator(auth, `http://${EMULATOR_HOST}:9099`, { disableWarnings: true });
+    connectFirestoreEmulator(db, EMULATOR_HOST, 8080);
+    connectStorageEmulator(storage, EMULATOR_HOST, 9199);
+    console.log(`Using Firebase emulators at ${EMULATOR_HOST}.`);
+  } catch (error) {
+    // Fast refresh re-runs this module; the SDK refuses a second connect.
+    console.warn('Firebase emulators already connected:', (error as Error).message);
+  }
+}
 
 export { app, auth, db, storage };
 
