@@ -8,6 +8,7 @@ import {
   FirestoreError,
 } from 'firebase/firestore';
 import { db } from './firebaseConfig';
+import { demo, demoWorkouts, isDemoMode } from './demo';
 import { getCustomWorkout, isCustomWorkoutId } from './custom-workouts';
 import type { ReminderSchedule } from './push';
 import type { WorkoutCategory, WorkoutFormat, WorkoutLevel } from '../constants/workout-types';
@@ -186,19 +187,40 @@ export const getUserProfile = async (userId: string, retries = 1): Promise<UserP
   }
 };
 
+/**
+ * Live profile. Staff edit membership fields from the admin app (approving a
+ * plan, extending an expiry), so the member app follows the document rather
+ * than trusting the copy it read at sign-in.
+ */
+export const subscribeToUserProfile = (
+  userId: string,
+  onChange: (profile: UserProfile | null) => void,
+  onError: (error: FirestoreError) => void,
+) => {
+  if (isDemoMode()) return () => {};
+  return onSnapshot(
+    doc(db, 'users', userId),
+    snap => onChange(snap.exists() ? ({ id: snap.id, ...snap.data() } as UserProfile) : null),
+    onError,
+  );
+};
+
 export const saveUserProfile = async (userId: string, data: Partial<UserProfile>) => {
+  if (isDemoMode()) return;
   const docRef = doc(db, 'users', userId);
   await setDoc(docRef, data, { merge: true });
 };
 
 // Workout Functions
 export const getWorkouts = async (): Promise<Workout[]> => {
+  if (isDemoMode()) return demoWorkouts;
   const querySnapshot = await getDocs(collection(db, 'workouts'));
   return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }) as Workout);
 };
 
 /** Catalogue or member-built workout; the id prefix says which collection. */
 export const getWorkoutById = async (id: string): Promise<Workout | null> => {
+  if (isDemoMode()) return demo.getWorkout(id);
   if (isCustomWorkoutId(id)) return getCustomWorkout(id);
 
   const docRef = doc(db, 'workouts', id);
@@ -216,9 +238,14 @@ export const getWorkoutById = async (id: string): Promise<Workout | null> => {
 export const subscribeToWorkouts = (
   onChange: (workouts: Workout[]) => void,
   onError: (error: FirestoreError) => void,
-) =>
-  onSnapshot(
+) => {
+  if (isDemoMode()) {
+    void Promise.resolve().then(() => onChange(demoWorkouts));
+    return () => {};
+  }
+  return onSnapshot(
     collection(db, 'workouts'),
     snapshot => onChange(snapshot.docs.map(d => ({ id: d.id, ...d.data() }) as Workout)),
     onError,
   );
+};

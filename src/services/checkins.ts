@@ -13,6 +13,7 @@ import {
   FirestoreError,
 } from 'firebase/firestore';
 import { db } from './firebaseConfig';
+import { demo, isDemoMode } from './demo';
 
 export type CheckInMethod = 'qr' | 'manual';
 
@@ -29,6 +30,8 @@ export interface CheckIn {
   checkOutAt?: Timestamp;
   /** Minutes between check-in and check-out, stored so history needs no maths. */
   durationMinutes?: number;
+  /** Set by staff in the admin app once they have confirmed the visit. */
+  verified?: boolean;
 }
 
 /** A member is "in the gym" when today's record exists without a check-out. */
@@ -69,6 +72,7 @@ export const getCheckInForDay = async (
   userId: string,
   day: string = dayKey(),
 ): Promise<CheckIn | null> => {
+  if (isDemoMode()) return demo.getCheckIns().find(c => c.day === day) ?? null;
   const snap = await getDoc(doc(db, 'checkins', checkInId(userId, day)));
   return snap.exists() ? ({ id: snap.id, ...snap.data() } as CheckIn) : null;
 };
@@ -83,6 +87,20 @@ export const checkIn = async (
   location?: string,
 ): Promise<{ created: boolean; checkIn: CheckIn }> => {
   const day = dayKey();
+  if (isDemoMode()) {
+    const existing = demo.getCheckIns().find(c => c.day === day);
+    if (existing) return { created: false, checkIn: existing };
+    const record: CheckIn = {
+      id: checkInId(userId, day),
+      userId,
+      day,
+      timestamp: Timestamp.now(),
+      method,
+      ...(location ? { location } : {}),
+    };
+    demo.putCheckIn(record);
+    return { created: true, checkIn: record };
+  }
   const ref = doc(db, 'checkins', checkInId(userId, day));
 
   return runTransaction(db, async transaction => {
@@ -127,6 +145,18 @@ export const checkOut = async (
   userId: string,
 ): Promise<{ closed: boolean; checkIn: CheckIn | null }> => {
   const day = dayKey();
+  if (isDemoMode()) {
+    const record = demo.getCheckIns().find(c => c.day === day);
+    if (!record || record.checkOutAt) return { closed: false, checkIn: record ?? null };
+    const checkOutAt = Timestamp.now();
+    const durationMinutes = Math.max(
+      0,
+      Math.round((checkOutAt.toMillis() - record.timestamp.toMillis()) / 60000),
+    );
+    const closed = { ...record, checkOutAt, durationMinutes };
+    demo.putCheckIn(closed);
+    return { closed: true, checkIn: closed };
+  }
   const ref = doc(db, 'checkins', checkInId(userId, day));
 
   return runTransaction(db, async transaction => {
@@ -153,6 +183,7 @@ export const checkOut = async (
 };
 
 export const getRecentCheckIns = async (userId: string, count = 30): Promise<CheckIn[]> => {
+  if (isDemoMode()) return demo.getCheckIns().slice(0, count);
   const base = query(collection(db, 'checkins'), where('userId', '==', userId));
 
   try {
@@ -175,6 +206,7 @@ export const subscribeToRecentCheckIns = (
   onError: (error: FirestoreError) => void,
   count = 30,
 ) => {
+  if (isDemoMode()) return demo.subscribeCheckIns(records => onChange(records.slice(0, count)));
   const base = query(collection(db, 'checkins'), where('userId', '==', userId));
   let fallback: (() => void) | null = null;
 

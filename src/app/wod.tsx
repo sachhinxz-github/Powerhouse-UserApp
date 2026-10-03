@@ -14,9 +14,11 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Colors, Elevation, Layout, Spacing } from '@/constants/theme';
 import { describeExercise, getWorkouts, normalizeExercises, Workout } from '../services/firestore';
+import { useContentStore } from '@/store/contentStore';
 
 export default function WODScreen() {
   const router = useRouter();
+  const wodWorkoutId = useContentStore(s => s.config.wodWorkoutId);
   const [workout, setWorkout] = useState<Workout | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -24,7 +26,11 @@ export default function WODScreen() {
     const fetchWOD = async () => {
       try {
         const workouts = await getWorkouts();
-        if (workouts.length > 0) {
+        const picked = wodWorkoutId ? workouts.find(w => w.id === wodWorkoutId) : undefined;
+        if (picked) {
+          // Staff chose today's workout in the admin app.
+          setWorkout(picked);
+        } else if (workouts.length > 0) {
           // Rotate through the catalogue by day-of-year. Using getDay() meant
           // the same weekday always landed on the same workout, so with a
           // catalogue smaller than 7 the rotation repeated every week.
@@ -39,7 +45,7 @@ export default function WODScreen() {
       }
     };
     fetchWOD();
-  }, []);
+  }, [wodWorkoutId]);
 
   const exercises = useMemo(() => normalizeExercises(workout?.exercises), [workout]);
 

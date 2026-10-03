@@ -144,22 +144,24 @@ export const MEMBERSHIP_PLANS: MembershipPlan[] = [
 /** Plan name stored on a profile that has not chosen a plan yet. */
 export const NO_PLAN_LABEL = 'No active plan';
 
-export const plansForCategory = (category: PlanCategory) =>
-  MEMBERSHIP_PLANS.filter(plan => plan.category === category);
+// Each lookup takes the plan list, defaulting to the built-in prices; screens
+// pass the live list the admin app publishes (see store/contentStore.ts).
+export const plansForCategory = (category: PlanCategory, plans: MembershipPlan[] = MEMBERSHIP_PLANS) =>
+  plans.filter(plan => plan.category === category);
 
-export const findPlan = (id?: string | null) =>
-  MEMBERSHIP_PLANS.find(plan => plan.id === id) ?? null;
+export const findPlan = (id?: string | null, plans: MembershipPlan[] = MEMBERSHIP_PLANS) =>
+  plans.find(plan => plan.id === id) ?? null;
 
 /**
  * Matches a stored `membershipPlan` string back onto a plan. Profiles store a
  * display label like "Gym membership - 6 Months", so match on that first and
  * fall back to a bare plan name.
  */
-export const findPlanByName = (label?: string | null) => {
+export const findPlanByName = (label?: string | null, plans: MembershipPlan[] = MEMBERSHIP_PLANS) => {
   if (!label) return null;
   return (
-    MEMBERSHIP_PLANS.find(plan => planLabel(plan) === label) ??
-    MEMBERSHIP_PLANS.find(plan => plan.name === label) ??
+    plans.find(plan => planLabel(plan) === label) ??
+    plans.find(plan => plan.name === label) ??
     null
   );
 };

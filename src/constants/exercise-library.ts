@@ -14,6 +14,8 @@ export interface LibraryExercise {
   equipment: string[];
   steps: string[];
   tips?: string[];
+  /** Optional demo photo or GIF, uploaded from the admin app. */
+  imageUrl?: string;
 }
 
 export const EXERCISE_LIBRARY: LibraryExercise[] = [
@@ -307,16 +309,22 @@ const normalise = (name: string) =>
     .replace(/\s+/g, ' ')
     .trim();
 
-const INDEX = new Map<string, LibraryExercise>();
-for (const entry of EXERCISE_LIBRARY) {
-  for (const key of [entry.name, ...(entry.aliases ?? [])]) INDEX.set(normalise(key), entry);
-}
+const matchKey = (list: LibraryExercise[], key: string) =>
+  list.find(entry => [entry.name, ...(entry.aliases ?? [])].some(k => normalise(k) === key)) ?? null;
 
-/** Library entry for a workout's exercise name, tolerating plurals and side labels. */
-export const findLibraryExercise = (name: string): LibraryExercise | null => {
+/**
+ * Library entry for a workout's exercise name, tolerating plurals and side
+ * labels. `list` defaults to the built-in library; screens pass the live one.
+ */
+export const findLibraryExercise = (
+  name: string,
+  list: LibraryExercise[] = EXERCISE_LIBRARY,
+): LibraryExercise | null => {
   const key = normalise(name);
-  return INDEX.get(key) ?? INDEX.get(key.replace(/s$/, '')) ?? null;
+  return matchKey(list, key) ?? matchKey(list, key.replace(/s$/, ''));
 };
 
-export const getLibraryExercise = (id: string): LibraryExercise | null =>
-  EXERCISE_LIBRARY.find(e => e.id === id) ?? null;
+export const getLibraryExercise = (
+  id: string,
+  list: LibraryExercise[] = EXERCISE_LIBRARY,
+): LibraryExercise | null => list.find(e => e.id === id) ?? null;

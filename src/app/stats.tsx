@@ -26,6 +26,7 @@ import {
 } from '@/utils/stats';
 import { subscribeToWorkoutLogs, type WorkoutLog } from '../services/workout-logs';
 import { useUserStore } from '../store/userStore';
+import { useContentStore } from '@/store/contentStore';
 
 const shortDate = (date: Date) =>
   date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
@@ -34,6 +35,7 @@ const shortDate = (date: Date) =>
 export default function StatsScreen() {
   const router = useRouter();
   const { user } = useUserStore();
+  const library = useContentStore(s => s.exercises);
   const [logs, setLogs] = useState<WorkoutLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [liftChoice, setLiftChoice] = useState<string | null>(null);
@@ -151,7 +153,7 @@ export default function StatsScreen() {
               </Card>
             ) : (
               records.slice(0, 8).map(record => {
-                const entry = findLibraryExercise(record.name);
+                const entry = findLibraryExercise(record.name, library);
                 return (
                   <Pressable
                     key={record.name}

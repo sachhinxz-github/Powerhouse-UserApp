@@ -14,6 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ForYou } from '@/components/for-you';
 import { Colors, Elevation, Layout, Spacing } from '@/constants/theme';
 import { findPlanByName, formatInr } from '@/constants/membership';
+import { visibleAnnouncements } from '../../services/content';
 import { useUserStore } from '../../store/userStore';
 import {
   CheckIn,
@@ -21,6 +22,7 @@ import {
   isActiveVisit,
   subscribeToRecentCheckIns,
 } from '../../services/checkins';
+import { useContentStore } from '@/store/contentStore';
 
 const greetingFor = (hour: number) => {
   if (hour < 12) return 'Good morning';
@@ -55,6 +57,9 @@ type QuickAction = {
 export default function HomeScreen() {
   const { user } = useUserStore();
   const router = useRouter();
+  const plans = useContentStore(s => s.plans);
+  const allAnnouncements = useContentStore(s => s.announcements);
+  const announcements = useMemo(() => visibleAnnouncements(allAnnouncements).slice(0, 3), [allAnnouncements]);
   const [todayVisit, setTodayVisit] = useState<CheckIn | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -110,7 +115,7 @@ export default function HomeScreen() {
     },
   ];
 
-  const plan = findPlanByName(user.membershipPlan);
+  const plan = findPlanByName(user.membershipPlan, plans);
   const active = isActiveVisit(todayVisit);
 
   return (
@@ -310,36 +315,54 @@ export default function HomeScreen() {
         )}
       </Animated.View>
 
-      {/* Announcements */}
-      <Animated.View entering={FadeInUp.delay(300).springify()}>
-        <ThemedText type="subtitle" style={styles.sectionTitle}>Studio announcements</ThemedText>
-        <Card
-          elevation="flat"
-          style={{ backgroundColor: Colors.activeBg, borderColor: 'rgba(34,197,94,0.35)' }}
-        >
-          <View style={styles.planRow}>
-            <IconChip
-              name="bullhorn-variant-outline"
-              background="rgba(34,197,94,0.15)"
-              color={Colors.activeText}
-              size={44}
-            />
-            <View style={styles.planBody}>
-              <ThemedText type="defaultSemiBold" style={{ color: Colors.activeText }}>
-                New yoga classes
-              </ThemedText>
-              <ThemedText type="small" style={{ color: Colors.activeText }}>
-                Join us this weekend for sunrise yoga.
-              </ThemedText>
-            </View>
-          </View>
-        </Card>
-      </Animated.View>
+      {/* Announcements, published from the admin app */}
+      {announcements.length > 0 ? (
+        <Animated.View entering={FadeInUp.delay(300).springify()}>
+          <ThemedText type="subtitle" style={styles.sectionTitle}>Studio announcements</ThemedText>
+          {announcements.map(item => (
+            <Card
+              key={item.id}
+              elevation="flat"
+              style={{
+                backgroundColor: Colors.activeBg,
+                borderColor: 'rgba(34,197,94,0.35)',
+                marginBottom: Spacing.sm,
+                overflow: 'hidden',
+                padding: 0,
+              }}
+            >
+              {item.imageUrl ? (
+                <Image source={{ uri: item.imageUrl }} style={styles.announcementImage} resizeMode="cover" />
+              ) : null}
+              <View style={[styles.planRow, { padding: Spacing.lg }]}>
+                <IconChip
+                  name={item.pinned ? 'pin' : 'bullhorn-variant-outline'}
+                  background="rgba(34,197,94,0.15)"
+                  color={Colors.activeText}
+                  size={44}
+                />
+                <View style={styles.planBody}>
+                  <ThemedText type="defaultSemiBold" style={{ color: Colors.activeText }}>
+                    {item.title}
+                  </ThemedText>
+                  <ThemedText type="small" style={{ color: Colors.activeText }}>
+                    {item.body}
+                  </ThemedText>
+                </View>
+              </View>
+            </Card>
+          ))}
+        </Animated.View>
+      ) : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  announcementImage: {
+    width: '100%',
+    height: 140,
+  },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',

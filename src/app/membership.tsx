@@ -30,13 +30,15 @@ import {
   subscribeToMembershipRequest,
 } from '../services/membership';
 import { useUserStore } from '../store/userStore';
+import { useContentStore } from '@/store/contentStore';
 
 export default function MembershipScreen() {
   const { user } = useUserStore();
+  const allPlans = useContentStore(s => s.plans);
   const [request, setRequest] = useState<MembershipRequest | null>(null);
   const [submittingId, setSubmittingId] = useState<string | null>(null);
 
-  const currentPlan = findPlanByName(user?.membershipPlan);
+  const currentPlan = findPlanByName(user?.membershipPlan, allPlans);
   const [category, setCategory] = useState<PlanCategory>(
     currentPlan?.category ?? 'membership',
   );
@@ -55,7 +57,7 @@ export default function MembershipScreen() {
 
   const pending = request?.status === 'pending' ? request : null;
   const activeCategory = PLAN_CATEGORIES.find(c => c.id === category)!;
-  const plans = plansForCategory(category);
+  const plans = plansForCategory(category, allPlans);
 
   const choose = async (plan: MembershipPlan) => {
     setSubmittingId(plan.id);

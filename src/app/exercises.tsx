@@ -9,16 +9,17 @@ import { ScreenHeader } from '@/components/ui/screen-header';
 import { TextField } from '@/components/ui/text-field';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Colors, Layout, Spacing } from '@/constants/theme';
-import { EXERCISE_LIBRARY } from '@/constants/exercise-library';
 import { CATEGORY_META, WORKOUT_CATEGORIES } from '@/constants/workout-types';
+import { useContentStore } from '@/store/contentStore';
 
 /** Searchable reference of every built-in exercise, grouped by category. */
 export default function ExerciseLibraryScreen() {
+  const library = useContentStore(s => s.exercises);
   const [query, setQuery] = useState('');
 
   const groups = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const matches = EXERCISE_LIBRARY.filter(
+    const matches = library.filter(
       e =>
         !q ||
         [e.name, ...(e.aliases ?? []), ...e.muscles, ...e.equipment].some(t => t.toLowerCase().includes(q)),
@@ -27,11 +28,11 @@ export default function ExerciseLibraryScreen() {
       category,
       items: matches.filter(e => e.category === category).sort((a, b) => a.name.localeCompare(b.name)),
     })).filter(g => g.items.length > 0);
-  }, [query]);
+  }, [query, library]);
 
   return (
     <Screen keyboardShouldPersistTaps="handled">
-      <ScreenHeader title="Exercise library" subtitle={`${EXERCISE_LIBRARY.length} moves with how-to guides`} />
+      <ScreenHeader title="Exercise library" subtitle={`${library.length} moves with how-to guides`} />
 
       <TextField
         icon="magnify"

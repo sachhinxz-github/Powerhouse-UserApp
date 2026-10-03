@@ -22,6 +22,7 @@ import { LOGIN_BACKDROPS, LOGIN_VIDEO } from '@/constants/media';
 import { NO_PLAN_LABEL } from '@/constants/membership';
 import { auth } from '../services/firebaseConfig';
 import { saveUserProfile } from '../services/firestore';
+import { useUserStore } from '../store/userStore';
 
 /**
  * Firebase auth codes are not member-facing ("auth/invalid-credential"), so map
@@ -311,6 +312,22 @@ export default function LoginScreen() {
               </ThemedText>
             </ThemedText>
           </Pressable>
+
+          {/* Development builds only: __DEV__ is false in release bundles, so
+              this button and the demo data behind it never ship. */}
+          {__DEV__ ? (
+            <Pressable
+              onPress={() => useUserStore.getState().enterDemoMode()}
+              disabled={loading}
+              style={styles.toggle}
+              accessibilityRole="button"
+              accessibilityHint="Opens the app with sample data and no account"
+            >
+              <ThemedText type="smallBold" style={{ color: Colors.textMuted, textAlign: 'center' }}>
+                Skip login (dev demo)
+              </ThemedText>
+            </Pressable>
+          ) : null}
         </Animated.View>
           </ScrollView>
         </SafeAreaView>

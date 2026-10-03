@@ -24,6 +24,7 @@ import {
   useSessionCues,
   type PlayerProps,
 } from './session-kit';
+import { useContentStore } from '@/store/contentStore';
 
 interface SetRow {
   weight: string;
@@ -59,6 +60,7 @@ const plannedRows = (exercise: Exercise, history: WorkoutLog[] | null): SetRow[]
 /** Strength: log weight and reps set by set, with a rest timer after each. */
 export function SetsPlayer({ workout, exercises }: PlayerProps) {
   const { user } = useUserStore();
+  const library = useContentStore(s => s.exercises);
   const { startedAt, nowMs, elapsed } = useSessionClock();
   const { finish, saving, confirmQuit } = useFinishSession(workout, startedAt, elapsed);
   const cues = useSessionCues();
@@ -167,7 +169,7 @@ export function SetsPlayer({ workout, exercises }: PlayerProps) {
   const target = describeExercise(current);
   const rows = rowsFor(currentIndex);
   const nextSet = rows.findIndex(r => !r.done);
-  const libraryEntry = findLibraryExercise(current.name);
+  const libraryEntry = findLibraryExercise(current.name, library);
 
   return (
     <>

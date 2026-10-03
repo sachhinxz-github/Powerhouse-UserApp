@@ -1,5 +1,5 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Link } from 'expo-router';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 
@@ -9,15 +9,17 @@ import { ScreenHeader } from '@/components/ui/screen-header';
 import { Badge } from '@/components/ui/badge';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { Colors, Elevation, Layout, Spacing } from '@/constants/theme';
-import { PROGRAMS, programProgress } from '@/constants/programs';
+import { programProgress } from '@/constants/programs';
 import { LEVEL_LABELS } from '@/constants/workout-types';
 import { useUserStore } from '../store/userStore';
+import { useContentStore } from '@/store/contentStore';
 
 /** Multi-week plans. The one the member is following is pinned first. */
 export default function ProgramsScreen() {
   const { user } = useUserStore();
+  const programList = useContentStore(s => s.programs);
   const activeId = user?.activeProgram?.programId;
-  const ordered = [...PROGRAMS].sort((a, b) => Number(b.id === activeId) - Number(a.id === activeId));
+  const ordered = [...programList].sort((a, b) => Number(b.id === activeId) - Number(a.id === activeId));
 
   return (
     <Screen>
@@ -35,9 +37,13 @@ export default function ProgramsScreen() {
                 entering={FadeInUp.delay(Math.min(index, 6) * 60).springify()}
                 style={[styles.card, active && styles.cardActive, Elevation.sm]}
               >
-                <View style={styles.emojiTile}>
-                  <Text style={styles.emoji}>{program.emoji}</Text>
-                </View>
+                {program.imageUrl ? (
+                  <Image source={{ uri: program.imageUrl }} style={styles.emojiTile} resizeMode="cover" />
+                ) : (
+                  <View style={styles.emojiTile}>
+                    <Text style={styles.emoji}>{program.emoji}</Text>
+                  </View>
+                )}
                 <View style={{ flex: 1, gap: 4 }}>
                   <ThemedText type="defaultSemiBold" style={{ color: Colors.primary }}>{program.title}</ThemedText>
                   <ThemedText type="small" style={{ color: Colors.textMuted }}>

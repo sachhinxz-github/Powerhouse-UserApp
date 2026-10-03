@@ -123,6 +123,59 @@ describe('workouts catalogue', () => {
   });
 });
 
+describe('staff-managed content', () => {
+  const collections = ['announcements', 'programs', 'exercises', 'config'];
+
+  it.each(collections)('%s is readable by members but not writable', async name => {
+    await seed(db => setDoc(doc(db, name, 'x'), { title: 'Seeded' }));
+    await assertSucceeds(getDoc(doc(asMember(), name, 'x')));
+    await assertFails(setDoc(doc(asMember(), name, 'y'), { title: 'Injected' }));
+    await assertFails(updateDoc(doc(asMember(), name, 'x'), { title: 'Vandalised' }));
+    await assertFails(deleteDoc(doc(asMember(), name, 'x')));
+  });
+
+  it.each(collections)('%s is hidden from signed-out visitors', async name => {
+    await seed(db => setDoc(doc(db, name, 'x'), { title: 'Seeded' }));
+    await assertFails(getDoc(doc(asAnonymous(), name, 'x')));
+  });
+
+  it.each(collections)('%s is fully writable by staff', async name => {
+    await assertSucceeds(setDoc(doc(asStaff(), name, 'y'), { title: 'New' }));
+    await assertSucceeds(deleteDoc(doc(asStaff(), name, 'y')));
+  });
+});
+
+describe('staff notes', () => {
+  it('are hidden from the member they are about', async () => {
+    await seed(db => setDoc(doc(db, 'staffNotes', MEMBER), { note: 'Knee injury' }));
+    await assertFails(getDoc(doc(asMember(), 'staffNotes', MEMBER)));
+    await assertFails(setDoc(doc(asMember(), 'staffNotes', MEMBER), { note: 'All good' }));
+  });
+
+  it('are readable and writable by staff', async () => {
+    await assertSucceeds(setDoc(doc(asStaff(), 'staffNotes', MEMBER), { note: 'Prefers mornings' }));
+    await assertSucceeds(getDoc(doc(asStaff(), 'staffNotes', MEMBER)));
+  });
+});
+
+describe('staff verifying attendance', () => {
+  it('lets staff mark any check-in as verified', async () => {
+    await seed(db =>
+      setDoc(doc(db, 'checkins', `${MEMBER}__2026-10-03`), { userId: MEMBER, day: '2026-10-03', checkOutAt: null }),
+    );
+    await assertSucceeds(
+      updateDoc(doc(asStaff(), 'checkins', `${MEMBER}__2026-10-03`), { verifiedBy: 'staff-uid', verified: true }),
+    );
+  });
+
+  it('does not let a member verify their own visit', async () => {
+    await seed(db =>
+      setDoc(doc(db, 'checkins', `${MEMBER}__2026-10-03`), { userId: MEMBER, day: '2026-10-03', checkOutAt: null }),
+    );
+    await assertFails(updateDoc(doc(asMember(), 'checkins', `${MEMBER}__2026-10-03`), { verified: true }));
+  });
+});
+
 describe('custom workouts', () => {
   const mine = { ownerId: MEMBER, title: 'My legs', exercises: ['Squat'] };
 

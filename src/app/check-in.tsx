@@ -349,7 +349,10 @@ export default function CheckInScreen() {
                 {entry.location ? ` · ${entry.location}` : ''}
               </ThemedText>
             </View>
-            {entry.day === today ? <Badge label="Today" tone="success" /> : null}
+            <View style={{ alignItems: 'flex-end', gap: 4 }}>
+              {entry.day === today ? <Badge label="Today" tone="success" /> : null}
+              {entry.verified ? <Badge label="Verified" tone="accent" /> : null}
+            </View>
           </View>
         ))
       )}

@@ -11,6 +11,7 @@ import {
   where,
 } from 'firebase/firestore';
 import { db } from './firebaseConfig';
+import { demo, isDemoMode } from './demo';
 import type { Workout } from './firestore';
 
 /**
@@ -41,8 +42,12 @@ export const saveCustomWorkout = async (
   source: CustomWorkout['source'],
   id?: string,
 ): Promise<string> => {
-  const workoutId = id ?? `${CUSTOM_PREFIX}${doc(collection(db, COLLECTION)).id}`;
+  const workoutId = id ?? `${CUSTOM_PREFIX}${isDemoMode() ? Date.now() : doc(collection(db, COLLECTION)).id}`;
   const { id: _ignored, ...fields } = workout;
+  if (isDemoMode()) {
+    demo.saveCustom({ ...fields, id: workoutId, ownerId, source, createdAt: Timestamp.now() });
+    return workoutId;
+  }
   await setDoc(
     doc(db, COLLECTION, workoutId),
     stripUndefined({ ...fields, ownerId, source, createdAt: Timestamp.now() }),
@@ -50,9 +55,11 @@ export const saveCustomWorkout = async (
   return workoutId;
 };
 
-export const deleteCustomWorkout = (id: string) => deleteDoc(doc(db, COLLECTION, id));
+export const deleteCustomWorkout = async (id: string) =>
+  isDemoMode() ? demo.deleteCustom(id) : deleteDoc(doc(db, COLLECTION, id));
 
 export const getCustomWorkout = async (id: string): Promise<CustomWorkout | null> => {
+  if (isDemoMode()) return demo.getCustom(id);
   const snap = await getDoc(doc(db, COLLECTION, id));
   return snap.exists() ? ({ id: snap.id, ...snap.data() } as CustomWorkout) : null;
 };
@@ -62,7 +69,9 @@ export const subscribeToCustomWorkouts = (
   onChange: (workouts: CustomWorkout[]) => void,
   onError: (error: FirestoreError) => void,
 ) =>
-  onSnapshot(
+  isDemoMode()
+    ? demo.subscribeCustom(onChange)
+    : onSnapshot(
     query(collection(db, COLLECTION), where('ownerId', '==', ownerId)),
     snapshot =>
       onChange(

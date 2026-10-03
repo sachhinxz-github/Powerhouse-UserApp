@@ -36,6 +36,7 @@ import {
 import { isCustomWorkoutId } from '../../services/custom-workouts';
 import { haptic } from '@/components/session/session-kit';
 import { useUserStore } from '../../store/userStore';
+import { useContentStore } from '@/store/contentStore';
 
 const INTENSITY_TONE: Record<string, BadgeTone> = {
   Low: 'success',
@@ -67,7 +68,9 @@ export default function WorkoutDetailScreen() {
   const { id, program, day } = useLocalSearchParams<{ id: string; program?: string; day?: string }>();
   const router = useRouter();
   const { user, updateUser } = useUserStore();
-  const programEntry = program ? getProgram(program) : null;
+  const library = useContentStore(s => s.exercises);
+  const programList = useContentStore(s => s.programs);
+  const programEntry = program ? getProgram(program, programList) : null;
   const isFavorite = !!id && !!user?.favoriteWorkoutIds?.includes(id);
   const isCustom = !!id && isCustomWorkoutId(id);
 
@@ -266,7 +269,7 @@ export default function WorkoutDetailScreen() {
 
         {exercises.map((exercise, index) => {
           const target = describeExercise(exercise);
-          const entry = findLibraryExercise(exercise.name);
+          const entry = findLibraryExercise(exercise.name, library);
           const row = (
             <View style={styles.exerciseRow}>
               <View style={styles.exerciseIndex}>

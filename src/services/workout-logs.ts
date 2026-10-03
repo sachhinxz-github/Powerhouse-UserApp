@@ -11,6 +11,7 @@ import {
   FirestoreError,
 } from 'firebase/firestore';
 import { db } from './firebaseConfig';
+import { demo, isDemoMode } from './demo';
 import type { WorkoutCategory, WorkoutFormat } from '../constants/workout-types';
 
 /** One completed set. Either field may be missing (e.g. bodyweight moves). */
@@ -53,6 +54,7 @@ export type NewWorkoutLog = Omit<WorkoutLog, 'id' | 'completedAt'>;
 
 /** Records a finished (or abandoned) workout session. */
 export const logWorkout = async (log: NewWorkoutLog): Promise<string> => {
+  if (isDemoMode()) return demo.addLog(log);
   // Firestore rejects `undefined` values, and the optional per-format fields
   // are often absent.
   const fields = Object.fromEntries(Object.entries(log).filter(([, v]) => v !== undefined));
@@ -75,6 +77,7 @@ const byCompletedDesc = (a: WorkoutLog, b: WorkoutLog) =>
   (b.completedAt?.toMillis?.() ?? 0) - (a.completedAt?.toMillis?.() ?? 0);
 
 export const getWorkoutLogs = async (userId: string, count = 50): Promise<WorkoutLog[]> => {
+  if (isDemoMode()) return demo.getLogs(count);
   const base = query(collection(db, 'workoutLogs'), where('userId', '==', userId));
 
   try {
@@ -97,6 +100,7 @@ export const subscribeToWorkoutLogs = (
   onError: (error: FirestoreError) => void,
   count = 50,
 ) => {
+  if (isDemoMode()) return demo.subscribeLogs(onChange, count);
   const base = query(collection(db, 'workoutLogs'), where('userId', '==', userId));
   let fallback: (() => void) | null = null;
 

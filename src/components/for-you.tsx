@@ -13,6 +13,7 @@ import { recommendWorkouts } from '@/utils/recommendations';
 import { subscribeToWorkouts, type Workout } from '../services/firestore';
 import { subscribeToWorkoutLogs, type WorkoutLog } from '../services/workout-logs';
 import { useUserStore } from '../store/userStore';
+import { useContentStore } from '@/store/contentStore';
 
 /**
  * Home-screen personalisation: the next session of the member's program, and
@@ -22,6 +23,7 @@ import { useUserStore } from '../store/userStore';
 export function ForYou() {
   const router = useRouter();
   const { user } = useUserStore();
+  const programList = useContentStore(s => s.programs);
   const [workouts, setWorkouts] = useState<Workout[]>([]);
   const [logs, setLogs] = useState<WorkoutLog[]>([]);
 
@@ -41,7 +43,7 @@ export function ForYou() {
   );
 
   const active = user?.activeProgram;
-  const program = active ? getProgram(active.programId) : null;
+  const program = active ? getProgram(active.programId, programList) : null;
   const progress = program && active ? programProgress(program, active.completedDays) : null;
 
   if (!program && recommendations.length === 0) return null;

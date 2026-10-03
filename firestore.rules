@@ -33,6 +33,31 @@ service cloud.firestore {
       allow write: if isStaff();
     }
 
+    // Staff-managed content shown in the member app (admin app writes it).
+    match /announcements/{id} {
+      allow read: if isSignedIn();
+      allow write: if isStaff();
+    }
+    match /programs/{id} {
+      allow read: if isSignedIn();
+      allow write: if isStaff();
+    }
+    match /exercises/{id} {
+      allow read: if isSignedIn();
+      allow write: if isStaff();
+    }
+    // Staff notes about a member. Kept out of users/{uid} on purpose: members can
+    // read their own profile document, and these notes are for staff eyes only.
+    match /staffNotes/{userId} {
+      allow read, write: if isStaff();
+    }
+
+    // Single settings document: plans and prices, workout of the day, QR locations.
+    match /config/{id} {
+      allow read: if isSignedIn();
+      allow write: if isStaff();
+    }
+
     // Member-built workouts: private to the owner, who may freely edit and
     // delete them. Ownership can never be reassigned on update.
     match /customWorkouts/{workoutId} {

@@ -19,6 +19,8 @@ export interface Program {
   description: string;
   /** weeks[w][d] */
   weeks: ProgramDay[][];
+  /** Optional cover photo, uploaded from the admin app. */
+  imageUrl?: string;
 }
 
 const day = (workoutId: string, title: string): ProgramDay => ({ workoutId, title });
@@ -82,7 +84,7 @@ export const PROGRAMS: Program[] = [
   },
 ];
 
-export const getProgram = (id: string) => PROGRAMS.find(p => p.id === id) ?? null;
+export const getProgram = (id: string, list: Program[] = PROGRAMS) => list.find(p => p.id === id) ?? null;
 
 /** "w1d2" style key, 1-based, stable across app versions. */
 export const dayKeyFor = (week: number, dayIndex: number) => `w${week + 1}d${dayIndex + 1}`;

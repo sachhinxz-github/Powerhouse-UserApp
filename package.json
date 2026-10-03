@@ -70,6 +70,7 @@
     "deploy:rules": "firebase deploy --only firestore:rules",
     "deploy:indexes": "firebase deploy --only firestore:indexes",
     "deploy:firestore": "firebase deploy --only firestore:rules,firestore:indexes",
+    "deploy:storage": "firebase deploy --only storage",
     "emulators": "firebase emulators:start --only firestore,auth",
     "test": "jest",
     "test:watch": "jest --watch",

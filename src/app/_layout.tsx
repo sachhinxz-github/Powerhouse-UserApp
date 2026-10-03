@@ -8,6 +8,8 @@ import OnboardingScreen from '@/components/onboarding-screen';
 import LoginScreen from './login';
 import { useUserStore } from '../store/userStore';
 import { flushPendingLogs } from '../services/offline';
+import { useContentStore } from '../store/contentStore';
+import { subscribeToUserProfile } from '../services/firestore';
 import { subscribeToNotificationTaps } from '../services/push';
 import { Colors, Spacing } from '@/constants/theme';
 
@@ -26,6 +28,27 @@ export default function RootLayout() {
   // Tapping a reminder opens the screen it points at.
   const router = useRouter();
   useEffect(() => subscribeToNotificationTaps(url => router.push(url as any)), [router]);
+
+  // Staff-managed content (programs, plans, announcements...) once signed in;
+  // Firestore rules only let signed-in members read it.
+  const signedIn = isLoggedIn && !!user;
+  useEffect(() => {
+    if (!signedIn) return;
+    return useContentStore.getState().start();
+  }, [signedIn]);
+
+  // Keep the profile in step with staff edits made in the admin app.
+  const profileId = signedIn ? user!.id : null;
+  useEffect(() => {
+    if (!profileId) return;
+    return subscribeToUserProfile(
+      profileId,
+      profile => {
+        if (profile) useUserStore.setState(state => ({ user: state.user ? { ...state.user, ...profile } : state.user }));
+      },
+      error => console.warn('Live profile updates unavailable:', error),
+    );
+  }, [profileId]);
 
   // Push any workouts that were saved while offline.
   const userId = user?.id;

@@ -13,6 +13,7 @@ import { IconChip } from '@/components/ui/icon-chip';
 import { Colors, Elevation, Layout, Spacing } from '@/constants/theme';
 import { findPlanByName, formatInr } from '@/constants/membership';
 import { useUserStore } from '../../store/userStore';
+import { useContentStore } from '@/store/contentStore';
 
 /**
  * Placeholder billing data. There is no payments backend yet, so this screen
@@ -35,7 +36,8 @@ const comingSoon = (what: string) =>
 export default function PaymentScreen() {
   const { user } = useUserStore();
   const router = useRouter();
-  const plan = findPlanByName(user?.membershipPlan);
+  const plans = useContentStore(s => s.plans);
+  const plan = findPlanByName(user?.membershipPlan, plans);
 
   return (
     <Screen>

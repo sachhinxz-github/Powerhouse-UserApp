@@ -15,14 +15,16 @@ import { Colors, Layout, Spacing } from '@/constants/theme';
 import { dayKeyFor, getProgram, programProgress } from '@/constants/programs';
 import { LEVEL_LABELS } from '@/constants/workout-types';
 import { useUserStore } from '../../store/userStore';
+import { useContentStore } from '@/store/contentStore';
 
 /** A program's weeks and days, with enrol / leave and per-day progress. */
 export default function ProgramDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { user, updateUser } = useUserStore();
+  const programList = useContentStore(s => s.programs);
   const [busy, setBusy] = useState(false);
-  const program = id ? getProgram(id) : null;
+  const program = id ? getProgram(id, programList) : null;
 
   if (!program || !user) {
     return (

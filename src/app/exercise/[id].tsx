@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { ThemedText } from '@/components/themed-text';
@@ -15,13 +15,15 @@ import { CATEGORY_META } from '@/constants/workout-types';
 import { exerciseKey, personalRecords } from '@/utils/stats';
 import { getWorkoutLogs, type WorkoutLog } from '../../services/workout-logs';
 import { useUserStore } from '../../store/userStore';
+import { useContentStore } from '@/store/contentStore';
 
 /** How-to guide for one exercise, plus the member's best lift if they have one. */
 export default function ExerciseDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { user } = useUserStore();
-  const exercise = id ? getLibraryExercise(id) : null;
+  const library = useContentStore(s => s.exercises);
+  const exercise = id ? getLibraryExercise(id, library) : null;
 
   const [logs, setLogs] = useState<WorkoutLog[]>([]);
   useEffect(() => {
@@ -63,7 +65,11 @@ export default function ExerciseDetailScreen() {
       <ScreenHeader title={exercise.name} subtitle={category.label} />
 
       <View style={styles.hero}>
-        <ThemedText style={styles.heroEmoji}>{category.emoji}</ThemedText>
+        {exercise.imageUrl ? (
+          <Image source={{ uri: exercise.imageUrl }} style={styles.heroImage} resizeMode="cover" />
+        ) : (
+          <ThemedText style={styles.heroEmoji}>{category.emoji}</ThemedText>
+        )}
       </View>
 
       <View style={styles.tagGroup}>
@@ -131,6 +137,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: Spacing.lg,
+    overflow: 'hidden',
+  },
+  heroImage: {
+    width: '100%',
+    height: '100%',
   },
   heroEmoji: {
     fontSize: 64,

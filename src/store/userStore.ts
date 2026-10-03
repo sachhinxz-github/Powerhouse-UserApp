@@ -3,6 +3,8 @@ import { onAuthStateChanged, signOut as firebaseSignOut, User as FirebaseUser, U
 import { Alert } from 'react-native';
 import { NO_PLAN_LABEL } from '@/constants/membership';
 import { auth } from '../services/firebaseConfig';
+import { DEMO_USER_ID, isDemoMode, setDemoMode } from '../services/demo';
+import { useContentStore } from './contentStore';
 import type { ReminderSchedule } from '../services/push';
 import { getUserProfile, saveUserProfile, UserProfile, PaymentMethod, type ActiveProgram } from '../services/firestore';
 
@@ -54,6 +56,8 @@ interface UserState {
   /** Persists only the supplied fields. Rolls back local state and rethrows if the write fails. */
   updateUser: (data: Partial<User>) => Promise<void>;
   logout: () => Promise<void>;
+  /** DEV ONLY: sign in as a local demo member with no Firebase access. */
+  enterDemoMode: () => void;
 }
 
 export const useUserStore = create<UserState>((set, get) => ({
@@ -62,6 +66,8 @@ export const useUserStore = create<UserState>((set, get) => ({
   isLoading: true,
 
   setUser: async (firebaseUser: FirebaseUser | null) => {
+    // The demo session has no Firebase user; auth events must not end it.
+    if (isDemoMode()) return;
     try {
       if (firebaseUser) {
         let profile: UserProfile | null = await getUserProfile(firebaseUser.uid);
@@ -136,7 +142,49 @@ export const useUserStore = create<UserState>((set, get) => ({
     }
   },
 
+  enterDemoMode: () => {
+    setDemoMode(true);
+    set({
+      user: {
+        id: DEMO_USER_ID,
+        name: 'Demo Member',
+        email: 'demo@powerhouse.local',
+        isOnboarded: true,
+        fitnessLevel: 'Intermediate',
+        fitnessGoal: 'Build muscle',
+        workoutPreferences: ['Strength', 'HIIT'],
+        membershipPlan: 'Gym membership - Quarterly',
+        membershipExpiry: 'Dec 31, 2026',
+        avatar: null,
+        favoriteWorkoutIds: ['upper-body-pump'],
+        activeProgram: {
+          programId: 'beginner-strength',
+          startedAt: new Date().toISOString(),
+          completedDays: ['w1d1', 'w1d2'],
+        },
+      },
+      isLoggedIn: true,
+      isLoading: false,
+    });
+    useContentStore.setState({
+      announcements: [
+        {
+          id: 'demo-announcement',
+          title: 'Sunrise yoga this weekend',
+          body: 'Join us Saturday at 6:30 am. Mats provided. (Demo announcement)',
+          pinned: true,
+          published: true,
+        },
+      ],
+    });
+  },
+
   logout: async () => {
+    if (isDemoMode()) {
+      setDemoMode(false);
+      set({ user: null, isLoggedIn: false, isLoading: false });
+      return;
+    }
     try {
       await firebaseSignOut(auth);
     } catch (error) {

@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { collection, doc, getDoc, setDoc, Timestamp } from 'firebase/firestore';
 
 import { db } from './firebaseConfig';
+import { demo, isDemoMode } from './demo';
 import type { Workout } from './firestore';
 import type { NewWorkoutLog } from './workout-logs';
 
@@ -99,6 +100,10 @@ export const saveWorkoutLog = async (
   log: NewWorkoutLog,
   timeoutMs = SAVE_TIMEOUT_MS,
 ): Promise<SaveOutcome> => {
+  if (isDemoMode()) {
+    demo.addLog(log);
+    return 'saved';
+  }
   const id = doc(collection(db, 'workoutLogs')).id;
   const { startedAt, ...rest } = log;
   const pending: PendingLog = {
@@ -126,6 +131,7 @@ export const pendingLogCount = async (userId: string) =>
  * Returns how many were synced.
  */
 export const flushPendingLogs = async (userId: string): Promise<number> => {
+  if (isDemoMode()) return 0;
   const queue = await readQueue();
   const mine = queue.filter(p => p.log.userId === userId);
   if (mine.length === 0) return 0;

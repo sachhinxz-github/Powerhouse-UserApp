@@ -8,6 +8,7 @@ import {
   FirestoreError,
 } from 'firebase/firestore';
 import { db } from './firebaseConfig';
+import { demo, isDemoMode } from './demo';
 import { MembershipPlan } from '@/constants/membership';
 
 export type MembershipRequestStatus = 'pending' | 'approved' | 'rejected';
@@ -43,6 +44,21 @@ export const requestMembershipPlan = async (
   user: { id: string; name: string; email: string },
   plan: MembershipPlan,
 ) => {
+  if (isDemoMode()) {
+    demo.setMembershipRequest({
+      id: user.id,
+      userId: user.id,
+      userName: user.name,
+      userEmail: user.email,
+      planId: plan.id,
+      planName: plan.name,
+      months: plan.months,
+      priceInr: plan.priceInr,
+      status: 'pending',
+      requestedAt: Timestamp.now(),
+    });
+    return;
+  }
   await setDoc(doc(db, 'membershipRequests', requestId(user.id)), {
     userId: user.id,
     userName: user.name,
@@ -58,6 +74,7 @@ export const requestMembershipPlan = async (
 
 /** Withdraws a pending request. */
 export const cancelMembershipRequest = async (userId: string) => {
+  if (isDemoMode()) return demo.setMembershipRequest(null);
   await setDoc(
     doc(db, 'membershipRequests', requestId(userId)),
     { status: 'rejected' satisfies MembershipRequestStatus },
@@ -71,7 +88,9 @@ export const subscribeToMembershipRequest = (
   onChange: (request: MembershipRequest | null) => void,
   onError: (error: FirestoreError) => void,
 ) =>
-  onSnapshot(
+  isDemoMode()
+    ? demo.subscribeMembershipRequest(onChange)
+    : onSnapshot(
     doc(collection(db, 'membershipRequests'), requestId(userId)),
     snapshot =>
       onChange(snapshot.exists() ? ({ id: snapshot.id, ...snapshot.data() } as MembershipRequest) : null),
