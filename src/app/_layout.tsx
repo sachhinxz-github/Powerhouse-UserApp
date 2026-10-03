@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { DefaultTheme, ThemeProvider, Stack, useRouter, type ErrorBoundaryProps } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, Text, View } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
@@ -18,6 +18,13 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const { user, isLoggedIn, isLoading, initAuthListener } = useUserStore();
+
+  // DEV + web only: `?demo=1` opens straight into demo mode (screenshots, walkthroughs).
+  useEffect(() => {
+    if (__DEV__ && Platform.OS === 'web' && /[?&]demo=1\b/.test(window.location.search)) {
+      useUserStore.getState().enterDemoMode();
+    }
+  }, []);
 
   // Initialise Firebase auth listener once
   useEffect(() => {
