@@ -10,7 +10,7 @@ import { ScreenHeader } from '@/components/ui/screen-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { IconChip } from '@/components/ui/icon-chip';
-import { Colors, Elevation, Layout, Spacing } from '@/constants/theme';
+import { Colors, Elevation, Layout, Spacing, themed } from '@/constants/theme';
 import { findPlanByName, formatInr } from '@/constants/membership';
 import { useUserStore } from '../../store/userStore';
 import { useContentStore } from '@/store/contentStore';
@@ -46,7 +46,7 @@ export default function PaymentScreen() {
       {/* Active plan */}
       <Animated.View entering={FadeInDown.delay(60).springify()}>
         <LinearGradient
-          colors={[Colors.primary, '#2A2D6B']}
+          colors={['#15173D', '#2A2D6B']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={[styles.planCard, Elevation.lg]}
@@ -56,7 +56,7 @@ export default function PaymentScreen() {
             <Badge label="Active" tone="success" />
           </View>
 
-          <ThemedText type="heading1" style={{ color: Colors.surface, marginTop: Spacing.sm }}>
+          <ThemedText type="heading1" style={{ color: Colors.onBrand, marginTop: Spacing.sm }}>
             {user?.membershipPlan || 'Basic Membership'}
           </ThemedText>
           <ThemedText type="small" style={{ color: Colors.textSubtleOnDark, marginTop: Spacing.xs }}>
@@ -71,10 +71,10 @@ export default function PaymentScreen() {
             accessibilityLabel="Change your membership plan"
             style={({ pressed }) => [styles.manageBtn, pressed && styles.pressed]}
           >
-            <ThemedText type="smallBold" style={{ color: Colors.surface }}>
+            <ThemedText type="smallBold" style={{ color: Colors.onBrand }}>
               Change plan
             </ThemedText>
-            <MaterialCommunityIcons name="chevron-right" size={16} color={Colors.surface} />
+            <MaterialCommunityIcons name="chevron-right" size={16} color={Colors.onBrand} />
           </Pressable>
         </LinearGradient>
       </Animated.View>
@@ -177,7 +177,7 @@ export default function PaymentScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   planCard: {
     borderRadius: Layout.radius.xl,
     padding: Spacing.xl,
@@ -253,4 +253,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: Spacing.md,
   },
-});
+}));

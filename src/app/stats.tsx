@@ -12,7 +12,7 @@ import { Chip } from '@/components/ui/chip';
 import { EmptyState } from '@/components/ui/empty-state';
 import { SkeletonList } from '@/components/ui/skeleton';
 import { BarChart, HorizontalBars } from '@/components/ui/bar-chart';
-import { Colors, Spacing } from '@/constants/theme';
+import { Colors, Spacing, themed } from '@/constants/theme';
 import { EMPTY_STATE_IMAGES } from '@/constants/media';
 import { findLibraryExercise } from '@/constants/exercise-library';
 import { CATEGORY_META } from '@/constants/workout-types';
@@ -212,7 +212,7 @@ export default function StatsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   tiles: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -242,4 +242,4 @@ const styles = StyleSheet.create({
   chipRow: {
     gap: Spacing.sm,
   },
-});
+}));

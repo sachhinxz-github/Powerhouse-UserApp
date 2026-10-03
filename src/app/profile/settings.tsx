@@ -6,7 +6,9 @@ import { ThemedText } from '@/components/themed-text';
 import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { IconChip } from '@/components/ui/icon-chip';
-import { Colors, Elevation, Layout, Spacing } from '@/constants/theme';
+import { Chip } from '@/components/ui/chip';
+import { useThemeStore } from '../../store/themeStore';
+import { Colors, Elevation, Layout, Spacing, themed } from '@/constants/theme';
 
 /** Studio contact details, from the PowerHouse price posters. */
 const SUPPORT_PHONE = '+916380440860';
@@ -19,6 +21,8 @@ const STUDIO_ADDRESS = [
 ].join(', ');
 
 export default function SettingsScreen() {
+  const themePreference = useThemeStore(st => st.preference);
+  const setThemePreference = useThemeStore(st => st.setPreference);
   const handleSupport = async () => {
     const url = `tel:${SUPPORT_PHONE}`;
     try {
@@ -64,12 +68,25 @@ export default function SettingsScreen() {
             hint="Language selection is coming in a later update"
           />
           <View style={styles.divider} />
-          <Row
-            icon="theme-light-dark"
-            label="Theme"
-            value="Light"
-            hint="PowerHouse currently ships a single light theme"
-          />
+          <View style={styles.row}>
+            <IconChip name="theme-light-dark" />
+            <View style={styles.rowText}>
+              <ThemedText type="defaultSemiBold" style={{ color: Colors.primary }}>Appearance</ThemedText>
+              <ThemedText type="caption" style={{ color: Colors.textMuted }}>
+                {themePreference === 'system' ? 'Follows your phone' : themePreference === 'dark' ? 'Dark' : 'Light'}
+              </ThemedText>
+              <View style={styles.themeChips}>
+                {(['system', 'light', 'dark'] as const).map(option => (
+                  <Chip
+                    key={option}
+                    label={option === 'system' ? 'System' : option === 'light' ? 'Light' : 'Dark'}
+                    selected={themePreference === option}
+                    onPress={() => setThemePreference(option)}
+                  />
+                ))}
+              </View>
+            </View>
+          </View>
         </View>
       </Animated.View>
 
@@ -165,7 +182,7 @@ function Row({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   section: {
     marginBottom: Spacing.xl,
   },
@@ -191,6 +208,11 @@ const styles = StyleSheet.create({
   rowPressed: {
     backgroundColor: Colors.background,
   },
+  themeChips: {
+    flexDirection: 'row',
+    gap: Spacing.sm,
+    marginTop: Spacing.sm,
+  },
   rowText: {
     flex: 1,
     gap: 1,
@@ -205,4 +227,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: Spacing.md,
   },
-});
+}));

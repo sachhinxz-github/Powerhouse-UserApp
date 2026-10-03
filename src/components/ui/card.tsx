@@ -1,6 +1,6 @@
 import { View, type ViewProps, StyleSheet } from 'react-native';
 
-import { Colors, Elevation, Layout, Spacing } from '@/constants/theme';
+import { Colors, Elevation, Layout, Spacing, themed } from '@/constants/theme';
 
 type CardProps = ViewProps & {
   /** Visual weight. `flat` keeps the border but drops the shadow. */
@@ -23,7 +23,7 @@ export function Card({ elevation = 'sm', padded = true, style, ...rest }: CardPr
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   card: {
     backgroundColor: Colors.surface,
     borderRadius: Layout.radius.lg,
@@ -33,4 +33,4 @@ const styles = StyleSheet.create({
   padded: {
     padding: Spacing.lg,
   },
-});
+}));

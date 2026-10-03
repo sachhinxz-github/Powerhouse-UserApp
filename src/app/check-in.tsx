@@ -14,7 +14,7 @@ import { Badge } from '@/components/ui/badge';
 import { IconChip } from '@/components/ui/icon-chip';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Colors, Elevation, Layout, Spacing } from '@/constants/theme';
+import { Colors, Elevation, Layout, Spacing, themed } from '@/constants/theme';
 import { EMPTY_STATE_IMAGES } from '@/constants/media';
 import {
   CheckIn,
@@ -381,7 +381,7 @@ export default function CheckInScreen() {
             accessibilityLabel="Close scanner"
             style={styles.scannerClose}
           >
-            <MaterialCommunityIcons name="close" size={26} color={Colors.surface} />
+            <MaterialCommunityIcons name="close" size={26} color={Colors.onBrand} />
           </Pressable>
         </View>
       </Modal>
@@ -389,7 +389,7 @@ export default function CheckInScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   todayCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -478,11 +478,11 @@ const styles = StyleSheet.create({
     height: 240,
     borderRadius: Layout.radius.xl,
     borderWidth: 3,
-    borderColor: Colors.surface,
+    borderColor: Colors.onBrand,
     backgroundColor: 'transparent',
   },
   scannerHint: {
-    color: Colors.surface,
+    color: Colors.onBrand,
     textAlign: 'center',
     paddingHorizontal: Spacing.xl,
   },
@@ -498,4 +498,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     ...Elevation.md,
   },
-});
+}));

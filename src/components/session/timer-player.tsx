@@ -7,7 +7,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ProgressBar } from '@/components/ui/progress-bar';
-import { Colors, Layout, Spacing } from '@/constants/theme';
+import { Colors, Layout, Spacing, themed } from '@/constants/theme';
 import { resolveFormat } from '@/constants/workout-types';
 import {
   buildTimeline,
@@ -256,7 +256,7 @@ export function TimerPlayer({ workout, exercises }: PlayerProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   progressMeta: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -287,4 +287,4 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
   },
-});
+}));

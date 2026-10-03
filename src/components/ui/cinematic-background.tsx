@@ -13,7 +13,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useVideoPlayer, VideoView } from 'expo-video';
 
-import { Colors } from '@/constants/theme';
+import { Colors, themed } from '@/constants/theme';
 
 const AnimatedImage = Animated.createAnimatedComponent(Image);
 
@@ -154,11 +154,11 @@ function StillsBackdrop({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   base: {
     backgroundColor: Colors.primary,
     overflow: 'hidden',
     // Web lays the absolute-fill image out differently without this.
     ...Platform.select({ web: { alignItems: 'center', justifyContent: 'center' } }),
   },
-});
+}));

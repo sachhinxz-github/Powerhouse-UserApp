@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Colors, Spacing } from '@/constants/theme';
+import { Colors, Spacing, themed } from '@/constants/theme';
 
 export interface BarDatum {
   key: string;
@@ -122,7 +122,7 @@ export function HorizontalBars({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   readout: {
     marginBottom: Spacing.md,
   },
@@ -191,4 +191,4 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     color: Colors.primary,
   },
-});
+}));

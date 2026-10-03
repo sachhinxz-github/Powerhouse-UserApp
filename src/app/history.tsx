@@ -12,7 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { IconChip } from '@/components/ui/icon-chip';
 import { EmptyState } from '@/components/ui/empty-state';
 import { SkeletonList } from '@/components/ui/skeleton';
-import { Colors, Elevation, Layout, Spacing } from '@/constants/theme';
+import { Colors, Elevation, Layout, Spacing, themed } from '@/constants/theme';
 import { EMPTY_STATE_IMAGES } from '@/constants/media';
 import { subscribeToWorkoutLogs, summarizeLogs, WorkoutLog } from '../services/workout-logs';
 import { useUserStore } from '../store/userStore';
@@ -195,7 +195,7 @@ export default function HistoryScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   summaryCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -242,4 +242,4 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.textMuted,
     marginHorizontal: Spacing.xs,
   },
-});
+}));

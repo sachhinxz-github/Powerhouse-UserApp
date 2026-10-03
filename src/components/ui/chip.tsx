@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 
-import { Colors, Layout, Spacing } from '@/constants/theme';
+import { Colors, Layout, Spacing, themed } from '@/constants/theme';
 
 type ChipProps = {
   label: string;
@@ -33,7 +33,7 @@ export function Chip({ label, selected = false, onPress, emoji }: ChipProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   chip: {
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.sm,
@@ -57,4 +57,4 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.8,
   },
-});
+}));

@@ -9,7 +9,7 @@ import {
 import { Pressable, View, StyleSheet, Text } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
-import { Colors, Elevation, Layout, MaxContentWidth, Spacing } from '@/constants/theme';
+import { Colors, Elevation, Layout, MaxContentWidth, Spacing, themed } from '@/constants/theme';
 
 const TABS = [
   { name: 'index', href: '/', label: 'Home', icon: 'home-variant-outline' },
@@ -72,7 +72,7 @@ export function CustomTabList(props: TabListProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   tabListContainer: {
     position: 'absolute',
     width: '100%',
@@ -132,4 +132,4 @@ const styles = StyleSheet.create({
   tabLabel: {
     fontSize: 14,
   },
-});
+}));

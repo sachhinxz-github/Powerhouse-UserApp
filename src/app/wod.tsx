@@ -12,7 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Colors, Elevation, Layout, Spacing } from '@/constants/theme';
+import { Colors, Elevation, Layout, Spacing, themed } from '@/constants/theme';
 import { describeExercise, getWorkouts, normalizeExercises, Workout } from '../services/firestore';
 import { useContentStore } from '@/store/contentStore';
 
@@ -156,7 +156,7 @@ export default function WODScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   hero: {
     height: 260,
     borderRadius: Layout.radius.xl,
@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
   },
   heroTitle: {
-    color: Colors.surface,
+    color: Colors.onBrand,
   },
   heroMeta: {
     flexDirection: 'row',
@@ -245,4 +245,4 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 1,
   },
-});
+}));

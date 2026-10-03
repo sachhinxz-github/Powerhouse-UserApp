@@ -3,7 +3,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 
 import { ThemedText } from '@/components/themed-text';
-import { Colors, Layout, Spacing } from '@/constants/theme';
+import { Colors, Layout, Spacing, themed } from '@/constants/theme';
 
 /**
  * Back button + centred title, as used by every pushed screen. Previously each
@@ -51,7 +51,7 @@ export function ScreenHeader({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -84,4 +84,4 @@ const styles = StyleSheet.create({
   spacer: {
     width: 40,
   },
-});
+}));

@@ -6,7 +6,7 @@ import Animated, { FadeInUp } from 'react-native-reanimated';
 
 import { ThemedText } from '@/components/themed-text';
 import { ProgressBar } from '@/components/ui/progress-bar';
-import { Colors, Elevation, Layout, Spacing } from '@/constants/theme';
+import { Colors, Elevation, Layout, Spacing, themed } from '@/constants/theme';
 import { getProgram, programProgress } from '@/constants/programs';
 import { getCategoryMeta } from '@/constants/workout-types';
 import { recommendWorkouts } from '@/utils/recommendations';
@@ -113,7 +113,7 @@ export function ForYou() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   title: {
     color: Colors.primary,
     marginBottom: Spacing.md,
@@ -151,4 +151,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+}));

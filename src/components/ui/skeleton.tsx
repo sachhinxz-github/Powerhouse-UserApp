@@ -8,7 +8,7 @@ import Animated, {
   Easing,
 } from 'react-native-reanimated';
 
-import { Colors, Layout, Spacing } from '@/constants/theme';
+import { Colors, Layout, Spacing, themed } from '@/constants/theme';
 
 /**
  * Pulsing placeholder. Shown while content loads instead of a bare spinner, so
@@ -72,7 +72,7 @@ export function SkeletonList({ count = 4 }: { count?: number }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -87,4 +87,4 @@ const styles = StyleSheet.create({
     flex: 1,
     marginLeft: Spacing.md,
   },
-});
+}));

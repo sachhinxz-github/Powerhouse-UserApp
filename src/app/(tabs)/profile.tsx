@@ -13,7 +13,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { IconChip } from '@/components/ui/icon-chip';
 import { Button } from '@/components/ui/button';
-import { Colors, Elevation, Layout, Spacing } from '@/constants/theme';
+import { Colors, Elevation, Layout, Spacing, themed } from '@/constants/theme';
 import { validateAvatarSize } from '@/utils/avatar';
 import { PROFILE_BACKDROP } from '@/constants/media';
 import { useUserStore } from '../../store/userStore';
@@ -199,16 +199,16 @@ export default function ProfileScreen() {
           style={({ pressed }) => [styles.avatarWrap, Elevation.lg, pressed && styles.pressed]}
         >
           {loadingAvatar ? (
-            <ActivityIndicator size="large" color={Colors.surface} />
+            <ActivityIndicator size="large" color={Colors.onBrand} />
           ) : user.avatar ? (
             <Image source={{ uri: user.avatar }} style={styles.avatarImage} />
           ) : (
-            <MaterialCommunityIcons name="account" size={44} color={Colors.surface} />
+            <MaterialCommunityIcons name="account" size={44} color={Colors.onBrand} />
           )}
 
           {!loadingAvatar ? (
             <View style={styles.editBadge}>
-              <MaterialCommunityIcons name="camera" size={13} color={Colors.surface} />
+              <MaterialCommunityIcons name="camera" size={13} color={Colors.onBrand} />
             </View>
           ) : null}
         </Pressable>
@@ -313,7 +313,7 @@ export default function ProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   header: {
     alignItems: 'center',
     marginBottom: Spacing.xl,
@@ -421,4 +421,4 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.85,
   },
-});
+}));

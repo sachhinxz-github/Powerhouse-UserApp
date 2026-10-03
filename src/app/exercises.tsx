@@ -8,7 +8,7 @@ import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { TextField } from '@/components/ui/text-field';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Colors, Layout, Spacing } from '@/constants/theme';
+import { Colors, Layout, Spacing, themed } from '@/constants/theme';
 import { CATEGORY_META, WORKOUT_CATEGORIES } from '@/constants/workout-types';
 import { useContentStore } from '@/store/contentStore';
 
@@ -74,7 +74,7 @@ export default function ExerciseLibraryScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   group: {
     marginBottom: Spacing.lg,
   },
@@ -94,4 +94,4 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     marginBottom: Spacing.sm,
   },
-});
+}));

@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 
-export const Colors = {
+const LightColors = {
   primary: '#15173D',
   accent: '#982598',
   softPink: '#E491C9',
@@ -37,7 +37,117 @@ export const Colors = {
 
   info: '#3b82f6',
   infoSoft: 'rgba(59,130,246,0.10)',
+
+  /** Second stop of the screen wash (white in light mode). */
+  screenMid: '#ffffff',
+  /** Text and icons on brand fills, photos and fixed dark cards: white in both modes. */
+  onBrand: '#FFFFFF',
 };
+
+export type Palette = typeof LightColors;
+
+/**
+ * Dark palette. Token *roles* are kept, not literal colours: `primary` is the
+ * strongest ink (light here), `textOnDark` is text on a `primary` fill (dark
+ * here), so every existing screen inverts correctly without edits.
+ */
+const DarkColors: Palette = {
+  primary: '#F1E9E9',
+  accent: '#C44EC4',
+  softPink: '#E491C9',
+  background: '#0E0F24',
+  surface: '#1B1D3F',
+  border: 'rgba(241,233,233,0.12)',
+
+  accentSoft: 'rgba(196,78,196,0.20)',
+  primarySoft: 'rgba(241,233,233,0.08)',
+  overlay: 'rgba(0,0,0,0.6)',
+  skeleton: 'rgba(241,233,233,0.10)',
+
+  textOnDark: '#15173D',
+  textSubtleOnDark: '#6B2A6B',
+  textPrimary: '#F1E9E9',
+  textMuted: 'rgba(241,233,233,0.6)',
+
+  activeGreen: '#4ade80',
+  activeBg: 'rgba(34,197,94,0.18)',
+  activeText: '#86efac',
+  expiringAmber: '#fbbf24',
+  expiringBg: 'rgba(245,158,11,0.18)',
+  expiringText: '#fcd34d',
+  expiredRed: '#f87171',
+  expiredBg: 'rgba(239,68,68,0.18)',
+  expiredText: '#fca5a5',
+  pausedGray: '#9ca3af',
+  pausedBg: 'rgba(156,163,175,0.15)',
+  pausedText: '#d1d5db',
+
+  info: '#60a5fa',
+  infoSoft: 'rgba(96,165,250,0.15)',
+
+  screenMid: '#151735',
+  onBrand: '#FFFFFF',
+};
+
+// ---- Active scheme -------------------------------------------------------------
+
+export type ColorScheme = 'light' | 'dark';
+
+let activeScheme: ColorScheme = 'light';
+/** Bumped on every switch so `themed()` style sheets know to rebuild. */
+let themeVersion = 0;
+
+export const getColorScheme = () => activeScheme;
+
+/**
+ * Switches the palette. Callers must re-render the tree afterwards (the root
+ * layout remounts on scheme change) so components read the new values.
+ */
+export const setColorScheme = (scheme: ColorScheme) => {
+  if (scheme === activeScheme) return;
+  activeScheme = scheme;
+  themeVersion += 1;
+};
+
+/**
+ * Live colour tokens. Each property reads from the active palette, so
+ * `Colors.primary` in a render function always matches the current scheme.
+ */
+export const Colors = Object.defineProperties(
+  {} as Palette,
+  Object.fromEntries(
+    (Object.keys(LightColors) as (keyof Palette)[]).map(key => [
+      key,
+      { enumerable: true, get: () => (activeScheme === 'dark' ? DarkColors : LightColors)[key] },
+    ]),
+  ),
+);
+
+/**
+ * Wraps a module-level style sheet so it is rebuilt after a scheme change:
+ *   const styles = themed(() => StyleSheet.create({ card: { backgroundColor: Colors.surface } }));
+ * Usage (`styles.card`, spreading, arrays) is unchanged.
+ */
+export function themed<T extends object>(factory: () => T): T {
+  let cache: T | null = null;
+  let builtFor = -1;
+  const current = () => {
+    if (!cache || builtFor !== themeVersion) {
+      cache = factory();
+      builtFor = themeVersion;
+    }
+    return cache;
+  };
+  return new Proxy({} as T, {
+    get: (_t, prop) => (current() as any)[prop],
+    has: (_t, prop) => prop in current(),
+    ownKeys: () => Reflect.ownKeys(current()),
+    getOwnPropertyDescriptor: (_t, prop) => {
+      const descriptor = Object.getOwnPropertyDescriptor(current(), prop);
+      return descriptor ? { ...descriptor, configurable: true } : undefined;
+    },
+  });
+}
 
 export type ThemeColor = keyof typeof Colors;
 

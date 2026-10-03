@@ -12,7 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { IconChip } from '@/components/ui/icon-chip';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ForYou } from '@/components/for-you';
-import { Colors, Elevation, Layout, Spacing } from '@/constants/theme';
+import { Colors, Elevation, Layout, Spacing, themed } from '@/constants/theme';
 import { findPlanByName, formatInr } from '@/constants/membership';
 import { visibleAnnouncements } from '../../services/content';
 import { useUserStore } from '../../store/userStore';
@@ -91,7 +91,7 @@ export default function HomeScreen() {
       label: 'Workouts',
       icon: 'dumbbell',
       background: Colors.accent,
-      color: Colors.surface,
+      color: Colors.onBrand,
       onPress: () => router.push('/workouts'),
       hint: 'Browse the workout catalogue',
     },
@@ -138,7 +138,7 @@ export default function HomeScreen() {
           {user.avatar ? (
             <Image source={{ uri: user.avatar }} style={styles.avatarImage} />
           ) : (
-            <MaterialCommunityIcons name="account" size={28} color={Colors.surface} />
+            <MaterialCommunityIcons name="account" size={28} color={Colors.onBrand} />
           )}
         </Pressable>
       </Animated.View>
@@ -152,7 +152,7 @@ export default function HomeScreen() {
           style={({ pressed }) => pressed && styles.pressed}
         >
           <LinearGradient
-            colors={[Colors.primary, '#2A2D6B']}
+            colors={['#15173D', '#2A2D6B']}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={[styles.hero, Elevation.lg]}
@@ -164,7 +164,7 @@ export default function HomeScreen() {
               <Badge label="Active" tone="success" />
             </View>
 
-            <ThemedText type="heading2" style={{ color: Colors.surface, marginTop: Spacing.md }}>
+            <ThemedText type="heading2" style={{ color: Colors.onBrand, marginTop: Spacing.md }}>
               {user.membershipPlan}
             </ThemedText>
 
@@ -231,11 +231,11 @@ export default function HomeScreen() {
               <ThemedText type="label" style={{ color: Colors.textSubtleOnDark }}>
                 Featured today
               </ThemedText>
-              <ThemedText type="heading3" style={{ color: Colors.surface }}>
+              <ThemedText type="heading3" style={{ color: Colors.onBrand }}>
                 Workout of the day
               </ThemedText>
             </View>
-            <MaterialCommunityIcons name="arrow-right" size={22} color={Colors.surface} />
+            <MaterialCommunityIcons name="arrow-right" size={22} color={Colors.onBrand} />
           </LinearGradient>
         </Pressable>
       </Animated.View>
@@ -358,7 +358,7 @@ export default function HomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   announcementImage: {
     width: '100%',
     height: 140,
@@ -467,4 +467,4 @@ const styles = StyleSheet.create({
   pressedSoft: {
     opacity: 0.75,
   },
-});
+}));

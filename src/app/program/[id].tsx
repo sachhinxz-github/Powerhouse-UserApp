@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Colors, Layout, Spacing } from '@/constants/theme';
+import { Colors, Layout, Spacing, themed } from '@/constants/theme';
 import { dayKeyFor, getProgram, programProgress } from '@/constants/programs';
 import { LEVEL_LABELS } from '@/constants/workout-types';
 import { useUserStore } from '../../store/userStore';
@@ -146,7 +146,7 @@ export default function ProgramDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   intro: {
     alignItems: 'center',
     gap: Spacing.sm,
@@ -184,4 +184,4 @@ const styles = StyleSheet.create({
     borderColor: Colors.accent,
     backgroundColor: Colors.accentSoft,
   },
-});
+}));

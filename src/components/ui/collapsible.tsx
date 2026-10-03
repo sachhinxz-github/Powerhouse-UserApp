@@ -5,7 +5,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Spacing, Layout } from '@/constants/theme';
+import { Spacing, Layout, themed } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export function Collapsible({ children, title }: PropsWithChildren & { title: string }) {
@@ -40,7 +40,7 @@ export function Collapsible({ children, title }: PropsWithChildren & { title: st
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   heading: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -62,4 +62,4 @@ const styles = StyleSheet.create({
     marginLeft: 32,
     padding: 32,
   },
-});
+}));

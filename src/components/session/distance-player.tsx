@@ -6,7 +6,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { TextField } from '@/components/ui/text-field';
-import { Colors, Layout, Spacing } from '@/constants/theme';
+import { Colors, Layout, Spacing, themed } from '@/constants/theme';
 import { formatClock, formatPace } from '@/utils/session-timeline';
 import { describeExercise } from '../../services/firestore';
 import { playerStyles, SessionTopBar, useFinishSession, useSessionClock, type PlayerProps } from './session-kit';
@@ -108,7 +108,7 @@ export function DistancePlayer({ workout, exercises }: PlayerProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   statCard: {
     flexDirection: 'row',
     marginTop: Spacing.lg,
@@ -132,4 +132,4 @@ const styles = StyleSheet.create({
     width: 1,
     backgroundColor: Colors.border,
   },
-});
+}));

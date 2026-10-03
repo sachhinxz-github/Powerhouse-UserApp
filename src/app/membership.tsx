@@ -10,7 +10,7 @@ import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Colors, Elevation, Layout, Spacing } from '@/constants/theme';
+import { Colors, Elevation, Layout, Spacing, themed } from '@/constants/theme';
 import { MEMBERSHIP_BACKDROP } from '@/constants/media';
 import {
   MembershipPlan,
@@ -123,7 +123,7 @@ export default function MembershipScreen() {
             </ThemedText>
             {currentPlan ? <Badge label="Active" tone="success" /> : null}
           </View>
-          <ThemedText type="heading1" style={{ color: Colors.surface, marginTop: Spacing.sm }}>
+          <ThemedText type="heading1" style={{ color: Colors.onBrand, marginTop: Spacing.sm }}>
             {user.membershipPlan}
           </ThemedText>
           <ThemedText type="small" style={{ color: Colors.textSubtleOnDark, marginTop: 2 }}>
@@ -283,7 +283,7 @@ export default function MembershipScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   current: {
     borderRadius: Layout.radius.xl,
     padding: Spacing.xl,
@@ -384,4 +384,4 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
     marginTop: Spacing.lg,
   },
-});
+}));

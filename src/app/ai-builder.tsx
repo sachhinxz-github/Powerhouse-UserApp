@@ -12,7 +12,7 @@ import { Chip } from '@/components/ui/chip';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Colors, Spacing } from '@/constants/theme';
+import { Colors, Spacing, themed } from '@/constants/theme';
 import {
   CATEGORY_META,
   FORMAT_LABELS,
@@ -192,7 +192,7 @@ export default function AiBuilderScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   label: {
     color: Colors.textMuted,
     marginBottom: Spacing.sm,
@@ -225,4 +225,4 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
     paddingVertical: Spacing.xs,
   },
-});
+}));

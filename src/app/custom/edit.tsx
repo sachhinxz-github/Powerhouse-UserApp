@@ -11,7 +11,7 @@ import { Chip } from '@/components/ui/chip';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Colors, Layout, Spacing } from '@/constants/theme';
+import { Colors, Layout, Spacing, themed } from '@/constants/theme';
 import {
   CATEGORY_META,
   FORMAT_LABELS,
@@ -372,7 +372,7 @@ export default function CustomWorkoutEditor() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   label: {
     color: Colors.textMuted,
     marginBottom: Spacing.sm,
@@ -442,4 +442,4 @@ const styles = StyleSheet.create({
     marginTop: Spacing.md,
     gap: 4,
   },
-});
+}));

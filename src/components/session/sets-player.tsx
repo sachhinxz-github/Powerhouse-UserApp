@@ -8,7 +8,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ProgressBar } from '@/components/ui/progress-bar';
-import { Colors, Elevation, Layout, Spacing } from '@/constants/theme';
+import { Colors, Elevation, Layout, Spacing, themed } from '@/constants/theme';
 import { findLibraryExercise } from '@/constants/exercise-library';
 import { formatClock } from '@/utils/session-timeline';
 import { findNewRecords, lastPerformance, parseRepTarget } from '@/utils/stats';
@@ -393,7 +393,7 @@ export function SetsPlayer({ workout, exercises }: PlayerProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   ...playerStyles,
   restCard: {
     flexDirection: 'row',
@@ -486,4 +486,4 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
   },
-});
+}));

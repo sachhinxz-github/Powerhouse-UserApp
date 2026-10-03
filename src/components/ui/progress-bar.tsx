@@ -1,6 +1,6 @@
 import { View, StyleSheet } from 'react-native';
 
-import { Colors, Layout } from '@/constants/theme';
+import { Colors, Layout, themed } from '@/constants/theme';
 
 type ProgressBarProps = {
   /** 0..1. Values outside the range are clamped. */
@@ -40,11 +40,11 @@ export function ProgressBar({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   track: {
     width: '100%',
     backgroundColor: Colors.primarySoft,
     overflow: 'hidden',
     borderRadius: Layout.radius.full,
   },
-});
+}));

@@ -10,7 +10,7 @@ import {
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 import { ThemedText } from '@/components/themed-text';
-import { Colors, Layout, Spacing } from '@/constants/theme';
+import { Colors, Layout, Spacing, themed } from '@/constants/theme';
 
 type TextFieldProps = TextInputProps & {
   label?: string;
@@ -99,7 +99,7 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(function TextFiel
   );
 });
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   group: {
     marginBottom: Spacing.lg,
   },
@@ -144,4 +144,4 @@ const styles = StyleSheet.create({
     color: Colors.expiredRed,
     marginTop: Spacing.xs,
   },
-});
+}));

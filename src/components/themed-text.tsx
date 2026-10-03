@@ -1,6 +1,6 @@
 import { Platform, StyleSheet, Text, type TextProps } from 'react-native';
 
-import { Fonts, ThemeColor, Typography } from '@/constants/theme';
+import { Fonts, ThemeColor, Typography, themed } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export type ThemedTextType = keyof typeof Typography | 'link' | 'linkPrimary' | 'code';
@@ -34,7 +34,7 @@ export function ThemedText({ style, type = 'default', themeColor, ...rest }: The
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   // Form labels read as small caps, which separates them from the value below.
   label: {
     textTransform: 'uppercase',
@@ -53,4 +53,4 @@ const styles = StyleSheet.create({
     fontWeight: Platform.select({ android: '700' as const }) ?? '500',
     fontSize: 12,
   },
-});
+}));

@@ -4,7 +4,7 @@ import { View, StyleSheet } from 'react-native';
 import { ThemedText } from './themed-text';
 import { ThemedView } from './themed-view';
 
-import { Spacing, Layout } from '@/constants/theme';
+import { Spacing, Layout, themed } from '@/constants/theme';
 
 type HintRowProps = {
   title?: string;
@@ -22,7 +22,7 @@ export function HintRow({ title = 'Try editing', hint = 'app/index.tsx' }: HintR
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   stepRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -32,4 +32,4 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.xs,
     paddingHorizontal: Spacing.sm,
   },
-});
+}));

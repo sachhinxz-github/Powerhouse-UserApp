@@ -1,7 +1,7 @@
 import { View, StyleSheet, type ViewStyle } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
-import { Colors, Layout } from '@/constants/theme';
+import { Colors, Layout, themed } from '@/constants/theme';
 
 type IconChipProps = {
   name: React.ComponentProps<typeof MaterialCommunityIcons>['name'];
@@ -34,9 +34,9 @@ export function IconChip({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   chip: {
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+}));

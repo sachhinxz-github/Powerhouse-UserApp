@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
-import { DefaultTheme, ThemeProvider, Stack, useRouter, type ErrorBoundaryProps } from 'expo-router';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { DarkTheme, DefaultTheme, ThemeProvider, Stack, useRouter, type ErrorBoundaryProps } from 'expo-router';
+import { Platform, Pressable, Text, useColorScheme, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
@@ -11,13 +12,22 @@ import { flushPendingLogs } from '../services/offline';
 import { useContentStore } from '../store/contentStore';
 import { subscribeToUserProfile } from '../services/firestore';
 import { subscribeToNotificationTaps } from '../services/push';
-import { Colors, Spacing } from '@/constants/theme';
+import { Colors, setColorScheme, Spacing } from '@/constants/theme';
+import { useThemeStore } from '../store/themeStore';
 
 // Keep the splash screen visible while we determine auth state
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const { user, isLoggedIn, isLoading, initAuthListener } = useUserStore();
+
+  // Appearance: the member's choice, or the phone's setting for "system".
+  const preference = useThemeStore(s => s.preference);
+  const systemScheme = useColorScheme();
+  const scheme = preference === 'system' ? (systemScheme === 'dark' ? 'dark' : 'light') : preference;
+  // Must run before children render so every screen reads the right palette.
+  setColorScheme(scheme);
+  useEffect(() => useThemeStore.getState().load(), []);
 
   // DEV + web only: `?demo=1` opens straight into demo mode (screenshots, walkthroughs).
   useEffect(() => {
@@ -73,9 +83,18 @@ export default function RootLayout() {
     }
   }, [isLoading]);
 
-  // The app ships a single light palette - see hooks/use-theme.ts
   return (
-    <ThemeProvider value={DefaultTheme}>
+    <ThemeProvider
+      value={
+        scheme === 'dark'
+          ? { ...DarkTheme, colors: { ...DarkTheme.colors, background: Colors.background, card: Colors.surface, primary: Colors.accent } }
+          : DefaultTheme
+      }
+    >
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      {/* Keyed on the scheme: switching remounts the tree so every screen,
+          including module-level styles, picks up the new palette. */}
+      <View key={scheme} style={{ flex: 1, backgroundColor: Colors.background }}>
       <AnimatedSplashOverlay />
 
       {/*
@@ -106,6 +125,7 @@ export default function RootLayout() {
           <LoginScreen />
         )
       )}
+      </View>
     </ThemeProvider>
   );
 }
@@ -130,7 +150,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
         accessibilityRole="button"
         style={{ backgroundColor: Colors.accent, paddingVertical: Spacing.md, paddingHorizontal: Spacing.xl, borderRadius: 999 }}
       >
-        <Text style={{ color: Colors.surface, fontWeight: '700' }}>Try again</Text>
+        <Text style={{ color: Colors.onBrand, fontWeight: '700' }}>Try again</Text>
       </Pressable>
     </View>
   );

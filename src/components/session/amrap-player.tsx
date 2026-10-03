@@ -6,7 +6,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ProgressBar } from '@/components/ui/progress-bar';
-import { Colors, Layout, Spacing } from '@/constants/theme';
+import { Colors, Layout, Spacing, themed } from '@/constants/theme';
 import { amrapCapSeconds, formatClock } from '@/utils/session-timeline';
 import { describeExercise } from '../../services/firestore';
 import {
@@ -134,7 +134,7 @@ export function AmrapPlayer({ workout, exercises }: PlayerProps) {
               (pressed || !started) && { opacity: 0.5 },
             ]}
           >
-            <MaterialCommunityIcons name="plus" size={26} color={Colors.surface} />
+            <MaterialCommunityIcons name="plus" size={26} color={Colors.onBrand} />
           </Pressable>
         </View>
       </Card>
@@ -184,7 +184,7 @@ export function AmrapPlayer({ workout, exercises }: PlayerProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   timerCard: {
     alignItems: 'center',
     paddingVertical: Spacing.xl,
@@ -230,4 +230,4 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: Colors.primary,
   },
-});
+}));

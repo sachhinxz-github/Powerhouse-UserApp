@@ -5,7 +5,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
 import { IconChip } from '@/components/ui/icon-chip';
-import { Colors, Elevation, Layout, Spacing } from '@/constants/theme';
+import { Colors, Elevation, Layout, Spacing, themed } from '@/constants/theme';
 import { scheduleWorkoutReminders, type ReminderSchedule } from '../services/push';
 import { useUserStore } from '../store/userStore';
 
@@ -117,7 +117,7 @@ export function ReminderSettings() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   group: {
     backgroundColor: Colors.surface,
     borderRadius: Layout.radius.lg,
@@ -145,4 +145,4 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
     marginBottom: Spacing.md,
   },
-});
+}));

@@ -2,10 +2,10 @@ import { StyleSheet, View, ScrollView, type ScrollViewProps } from 'react-native
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 
-import { BottomTabInset, Colors, MaxContentWidth, Spacing } from '@/constants/theme';
+import { BottomTabInset, Colors, MaxContentWidth, Spacing, themed } from '@/constants/theme';
 
 /** The brand background wash, previously repeated literal-by-literal per screen. */
-export const SCREEN_GRADIENT = [Colors.background, '#ffffff', '#E491C922'] as const;
+export const screenGradient = () => [Colors.background, Colors.screenMid, '#E491C922'] as const;
 
 type ScreenProps = ScrollViewProps & {
   children: React.ReactNode;
@@ -29,7 +29,7 @@ export function Screen({
   const body = <View style={styles.column}>{children}</View>;
 
   return (
-    <LinearGradient colors={SCREEN_GRADIENT} style={styles.fill}>
+    <LinearGradient colors={screenGradient()} style={styles.fill}>
       <SafeAreaView style={styles.fill} edges={['top', 'left', 'right']}>
         {scroll ? (
           <ScrollView
@@ -51,7 +51,7 @@ export function Screen({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   fill: {
     flex: 1,
   },
@@ -65,4 +65,4 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     paddingHorizontal: Spacing.lg,
   },
-});
+}));

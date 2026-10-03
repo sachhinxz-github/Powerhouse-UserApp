@@ -9,7 +9,7 @@ import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { Button } from '@/components/ui/button';
 import { IconChip } from '@/components/ui/icon-chip';
-import { Colors, Elevation, Layout, Spacing } from '@/constants/theme';
+import { Colors, Elevation, Layout, Spacing, themed } from '@/constants/theme';
 import { useUserStore } from '../../store/userStore';
 import { registerForPush, sendTestNotification } from '../../services/push';
 import { ReminderSettings } from '@/components/reminder-settings';
@@ -236,7 +236,7 @@ Delivery channels are saved to your account. Push needs a development build.
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   section: {
     marginBottom: Spacing.xl,
   },
@@ -280,4 +280,4 @@ const styles = StyleSheet.create({
     marginTop: Spacing.md,
     marginLeft: Spacing.xs,
   },
-});
+}));

@@ -22,7 +22,7 @@ import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
-import { Colors, Elevation, Layout, Spacing } from '@/constants/theme';
+import { Colors, Elevation, Layout, Spacing, themed } from '@/constants/theme';
 import { validateAvatarSize } from '@/utils/avatar';
 import { api } from '../../services/api';
 import { useUserStore } from '../../store/userStore';
@@ -256,7 +256,7 @@ export default function PersonalInfoScreen() {
 
             {!loadingAvatar ? (
               <View style={styles.editBadge}>
-                <MaterialCommunityIcons name="pencil" size={12} color={Colors.surface} />
+                <MaterialCommunityIcons name="pencil" size={12} color={Colors.onBrand} />
               </View>
             ) : null}
           </Pressable>
@@ -476,7 +476,7 @@ function ChipField({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   flex: {
     flex: 1,
   },
@@ -635,4 +635,4 @@ const styles = StyleSheet.create({
   modalBtn: {
     flex: 1,
   },
-});
+}));

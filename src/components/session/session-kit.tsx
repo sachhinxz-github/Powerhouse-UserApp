@@ -9,7 +9,7 @@ import { Timestamp } from 'firebase/firestore';
 
 import { ThemedText } from '@/components/themed-text';
 import { Badge } from '@/components/ui/badge';
-import { Colors, Layout, Spacing } from '@/constants/theme';
+import { Colors, Layout, Spacing, themed } from '@/constants/theme';
 import { resolveCategory, resolveFormat } from '@/constants/workout-types';
 import { formatClock } from '@/utils/session-timeline';
 import type { Exercise, Workout } from '../../services/firestore';
@@ -256,7 +256,7 @@ export function SessionTopBar({
 }
 
 /** Layout shared by every format player. */
-export const playerStyles = StyleSheet.create({
+export const playerStyles = themed(() => StyleSheet.create({
   title: {
     color: Colors.primary,
   },
@@ -287,9 +287,9 @@ export const playerStyles = StyleSheet.create({
   pressed: {
     opacity: 0.85,
   },
-});
+}));
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -320,4 +320,4 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.85,
   },
-});
+}));

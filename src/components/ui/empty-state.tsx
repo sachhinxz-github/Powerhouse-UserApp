@@ -4,7 +4,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
-import { Colors, Layout, Spacing } from '@/constants/theme';
+import { Colors, Layout, Spacing, themed } from '@/constants/theme';
 
 type EmptyStateProps = {
   icon?: React.ComponentProps<typeof MaterialCommunityIcons>['name'];
@@ -65,7 +65,7 @@ export function EmptyState({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   wrap: {
     alignItems: 'center',
     paddingVertical: Spacing.xxl,
@@ -96,4 +96,4 @@ const styles = StyleSheet.create({
     marginTop: Spacing.xs,
     maxWidth: 320,
   },
-});
+}));

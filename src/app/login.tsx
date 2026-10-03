@@ -17,7 +17,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
 import { CinematicBackground } from '@/components/ui/cinematic-background';
-import { Colors, Elevation, Layout, MaxContentWidth, Spacing } from '@/constants/theme';
+import { Colors, Elevation, Layout, MaxContentWidth, Spacing, themed } from '@/constants/theme';
 import { LOGIN_BACKDROPS, LOGIN_VIDEO } from '@/constants/media';
 import { NO_PLAN_LABEL } from '@/constants/membership';
 import { auth } from '../services/firebaseConfig';
@@ -144,7 +144,7 @@ export default function LoginScreen() {
         {/* Brand */}
         <Animated.View entering={ZoomIn.delay(80).springify()} style={styles.brand}>
           <View style={[styles.logo, Elevation.md]}>
-            <MaterialCommunityIcons name="dumbbell" size={34} color={Colors.surface} />
+            <MaterialCommunityIcons name="dumbbell" size={34} color={Colors.onBrand} />
           </View>
           <ThemedText type="display" style={styles.brandName}>PowerHouse</ThemedText>
           <ThemedText type="label" style={styles.brandTag}>
@@ -336,7 +336,7 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   flex: {
     flex: 1,
   },
@@ -363,7 +363,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.md,
   },
   brandName: {
-    color: Colors.surface,
+    color: Colors.onBrand,
   },
   brandTag: {
     color: Colors.softPink,
@@ -429,4 +429,4 @@ const styles = StyleSheet.create({
     marginTop: Spacing.lg,
     alignItems: 'center',
   },
-});
+}));

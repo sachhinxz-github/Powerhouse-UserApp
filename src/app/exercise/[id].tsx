@@ -9,7 +9,7 @@ import { ScreenHeader } from '@/components/ui/screen-header';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Colors, Layout, Spacing } from '@/constants/theme';
+import { Colors, Layout, Spacing, themed } from '@/constants/theme';
 import { getLibraryExercise } from '@/constants/exercise-library';
 import { CATEGORY_META } from '@/constants/workout-types';
 import { exerciseKey, personalRecords } from '@/utils/stats';
@@ -129,7 +129,7 @@ export default function ExerciseDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   hero: {
     height: 140,
     borderRadius: Layout.radius.xl,
@@ -192,4 +192,4 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
     marginBottom: Spacing.sm,
   },
-});
+}));

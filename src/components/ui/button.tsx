@@ -2,7 +2,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View, type ViewStyle } from '
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 import { ThemedText } from '@/components/themed-text';
-import { Colors, Elevation, Layout, Spacing } from '@/constants/theme';
+import { Colors, Elevation, Layout, Spacing, themed } from '@/constants/theme';
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 type ButtonSize = 'sm' | 'md';
@@ -20,12 +20,12 @@ type ButtonProps = {
   accessibilityHint?: string;
 };
 
-const VARIANTS: Record<ButtonVariant, { bg: string; fg: string; border: string }> = {
+const VARIANTS: Record<ButtonVariant, { bg: string; fg: string; border: string }> = themed(() => ({
   primary: { bg: Colors.primary, fg: Colors.surface, border: 'transparent' },
   secondary: { bg: Colors.surface, fg: Colors.primary, border: Colors.border },
   ghost: { bg: 'transparent', fg: Colors.accent, border: 'transparent' },
   danger: { bg: 'rgba(239,68,68,0.06)', fg: Colors.expiredRed, border: 'rgba(239,68,68,0.25)' },
-};
+}));
 
 /**
  * Shared button. Every instance gets a pressed state, a disabled state, a
@@ -85,7 +85,7 @@ export function Button({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   base: {
     borderRadius: Layout.radius.md,
     borderWidth: 1,
@@ -127,4 +127,4 @@ const styles = StyleSheet.create({
   inactive: {
     opacity: 0.5,
   },
-});
+}));
