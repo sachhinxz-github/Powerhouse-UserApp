@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { DarkTheme, DefaultTheme, ThemeProvider, Stack, useRouter, type ErrorBoundaryProps } from 'expo-router';
-import { Platform, Pressable, Text, useColorScheme, View } from 'react-native';
+import { LogBox, Platform, Pressable, Text, useColorScheme, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 
@@ -10,6 +10,7 @@ import LoginScreen from './login';
 import { useUserStore } from '../store/userStore';
 import { flushPendingLogs } from '../services/offline';
 import { useContentStore } from '../store/contentStore';
+import { useTurfStore } from '../store/turfStore';
 import { subscribeToUserProfile } from '../services/firestore';
 import { subscribeToNotificationTaps } from '../services/push';
 import { EMULATOR_ACCOUNTS, usingEmulator } from '../services/emulator';
@@ -17,6 +18,11 @@ import { auth } from '../services/firebaseConfig';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { Colors, setColorScheme, Spacing } from '@/constants/theme';
 import { useThemeStore } from '../store/themeStore';
+
+// Expo Go on Android cannot receive remote push; the library says so on every
+// launch. The app already works without it (see services/push.ts), so keep that
+// known notice from covering the tab bar during development.
+LogBox.ignoreLogs(['expo-notifications: Android Push notifications']);
 
 // Keep the splash screen visible while we determine auth state
 SplashScreen.preventAutoHideAsync();
@@ -60,6 +66,12 @@ export default function RootLayout() {
   useEffect(() => {
     if (!signedIn) return;
     return useContentStore.getState().start();
+  }, [signedIn]);
+
+  // Sports Zone content (turf + coaching), also staff-managed and live.
+  useEffect(() => {
+    if (!signedIn) return;
+    return useTurfStore.getState().start();
   }, [signedIn]);
 
   // Keep the profile in step with staff edits made in the admin app.

@@ -92,6 +92,50 @@ Seeding does not run from the app. Run it once against an account holding the
 SEED_EMAIL=staff@yourgym.com SEED_PASSWORD=... npm run seed
 ```
 
+## Sports Zone: turf booking and coaching
+
+The Sports tab is the turf side of the business (Power House Sports Zone). It
+appears once staff publish a turf profile in the admin app, and everything on
+it comes from Firestore: there is no built-in turf content in this app.
+
+What a member can do:
+
+- See the turf home screen staff arranged: banners, sports, offers, coaching,
+  facilities, gallery, hours, FAQs, contact.
+- **Book a slot** (`/turf/book`): pick a day, then either tap one or more
+  consecutive fixed slots or switch to a custom start time and length. Prices
+  and automatic offers come from the staff's price list. Slots show live as
+  Available, Already booked, Being booked (held), Unavailable (blocked) or past.
+- **Check out** (`/turf/checkout`): the time is held for a few minutes with a
+  countdown; confirming books it (payment is at the venue).
+- **My bookings** (`/turf/bookings`, `/turf/booking/[id]`): booking ID, status,
+  amount, and cancellation under the staff's policy.
+- Register a child for a coaching program.
+
+### How booking stays correct
+
+- `src/turf-engine/` is the single implementation of opening hours, slot
+  generation, overlap, pricing, offers, refunds and booking status. It is pure
+  TypeScript and is copied verbatim into the admin app
+  (`npm run sync:engine`; `node scripts/sync-turf-engine.mjs --check` verifies
+  the copies match). **Edit the engine here only.**
+- Availability is a ledger: `turfDays/{date}` maps taken half-hour cells to the
+  booking that holds them. A booking and its cells are always written in one
+  transaction (`src/services/turf-booking.ts`).
+- `firestore.rules` re-checks every member write on the server: a cell that is
+  booked, blocked or under a live hold can never be taken again, a booking must
+  own exactly its cells, and the staff's settings (open or closed, opening
+  hours, special dates, minimum and maximum length, booking window, hold
+  length, cancellation cut-off and refund tiers) are enforced. Two people
+  booking the same time can never both succeed.
+- `docs/turf-booking-contract.md` describes the data model and the rules
+  design; `docs/turf-architecture.md` is the wider plan.
+
+Not built yet: online payment (bookings are pay-at-venue, refunds are worked
+out and recorded but not paid out), server-side price recalculation (the rules
+check that a price adds up, the admin app checks it against the price list),
+push notifications for bookings, and coaching attendance and fees.
+
 ## Running together with the admin app (local connected mode)
 
 The staff console lives in `../admin`. Both apps share one Firebase project, so

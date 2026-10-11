@@ -52,14 +52,14 @@ export default function PaymentScreen() {
           style={[styles.planCard, Elevation.lg]}
         >
           <View style={styles.planHeader}>
-            <ThemedText type="label" style={{ color: Colors.textSubtleOnDark }}>Active plan</ThemedText>
+            <ThemedText type="label" style={{ color: Colors.onBrandSoft }}>Active plan</ThemedText>
             <Badge label="Active" tone="success" />
           </View>
 
           <ThemedText type="heading1" style={{ color: Colors.onBrand, marginTop: Spacing.sm }}>
             {user?.membershipPlan || 'Basic Membership'}
           </ThemedText>
-          <ThemedText type="small" style={{ color: Colors.textSubtleOnDark, marginTop: Spacing.xs }}>
+          <ThemedText type="small" style={{ color: Colors.onBrandSoft, marginTop: Spacing.xs }}>
             {plan
               ? `${formatInr(plan.priceInr)} every ${plan.months} month${plan.months === 1 ? '' : 's'}`
               : 'No plan selected yet'}

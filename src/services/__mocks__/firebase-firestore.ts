@@ -47,6 +47,7 @@ export const where = stub('where');
 export const orderBy = stub('orderBy');
 export const limit = stub('limit');
 export const increment = stub('increment');
+export const deleteField = stub('deleteField');
 export const serverTimestamp = stub('serverTimestamp');
 export const writeBatch = stub('writeBatch');
 

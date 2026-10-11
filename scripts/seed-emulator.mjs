@@ -13,6 +13,8 @@
  * "Import starters" buttons (the member app shows its built-ins until then).
  */
 import catalogue from '../src/constants/catalogue.json' with { type: 'json' };
+import turfStarter from './data/turf-starter.json' with { type: 'json' };
+import turfSample from './data/turf-sample.json' with { type: 'json' };
 
 const PROJECT = 'powerhouse-project-c4714';
 const HOST = process.env.EMULATOR_HOST || '127.0.0.1';
@@ -121,10 +123,56 @@ async function main() {
     expiresAt: null,
   });
 
+  // Sports Zone starter content (from the coaching flyer). Edit it in the admin app.
+  let turfDocs = 0;
+  // The starter content plus SAMPLE prices and offers, so the booking flow can
+  // be tried locally. The sample never reaches the live database.
+  const turf = {};
+  for (const source of [turfStarter, turfSample]) {
+    for (const [collection, docs] of Object.entries(source)) {
+      if (collection.startsWith('_')) continue;
+      turf[collection] = turf[collection] ?? {};
+      for (const [id, data] of Object.entries(docs)) turf[collection][id] = { ...(turf[collection][id] ?? {}), ...data };
+    }
+  }
+  for (const [collection, docs] of Object.entries(turf)) {
+    for (const [id, data] of Object.entries(docs)) {
+      await setDoc(`${collection}/${id}`, data);
+      turfDocs += 1;
+    }
+  }
+
+  // A closure, a special-hours day and one evening already taken, relative to
+  // today (venue time, Asia/Kolkata), so every slot state can be seen.
+  const pad = n => String(n).padStart(2, '0');
+  const istDate = offsetDays => {
+    const d = new Date(Date.now() + 330 * 60_000 + offsetDays * 86_400_000);
+    return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+  };
+  const today = istDate(0);
+  const startAt = (date, minutes) => Date.UTC(...date.split('-').map((n, i) => (i === 1 ? Number(n) - 1 : Number(n)))) + (minutes - 330) * 60_000;
+  await setDoc(`turfSpecialDates/${istDate(3)}`, { date: istDate(3), open: false, reason: 'Closed for maintenance' });
+  await setDoc(`turfSpecialDates/${istDate(5)}`, { date: istDate(5), open: true, from: '08:00', to: '20:00', reason: 'Special hours' });
+  await setDoc('turfBookings/TRF00000001', {
+    userId: 'seed-other-member', name: 'Another player', phone: '9840000000', sportId: 'football', sportName: 'Football',
+    date: today, startMin: 1080, endMin: 1140, cells: ['1800', '1830'], startAt: startAt(today, 1080),
+    status: 'confirmed', holdExpiresAt: null, payment: 'venue', paymentStatus: 'unpaid',
+    pricing: { base: 1000, discount: 0, total: 1000, offerId: null, offerTitle: null }, source: 'app', createdAt: Date.now(), confirmedAt: Date.now(),
+  });
+  await setDoc(`turfDays/${today}`, {
+    date: today,
+    cells: {
+      1800: { b: 'TRF00000001', u: 'seed-other-member', s: 'booked' },
+      1830: { b: 'TRF00000001', u: 'seed-other-member', s: 'booked' },
+    },
+  });
+  turfDocs += 4;
+
   console.log(`Seeded local emulators (project ${PROJECT}):`);
   console.log(`  staff   ${ACCOUNTS.staff.email} / ${ACCOUNTS.staff.password}  (uid ${staffUid}, admin claim)`);
   console.log(`  member  ${ACCOUNTS.member.email} / ${ACCOUNTS.member.password}  (uid ${memberUid})`);
   console.log(`  ${Object.keys(catalogue).length} workouts, 1 check-in location, 1 announcement`);
+  console.log(`  Sports Zone: ${turfDocs} documents (profile, home layout, hours, sports, coaching...)`);
   console.log(`Emulator UI: http://localhost:4000`);
 }
 

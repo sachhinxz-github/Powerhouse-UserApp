@@ -42,6 +42,8 @@ const LightColors = {
   screenMid: '#ffffff',
   /** Text and icons on brand fills, photos and fixed dark cards: white in both modes. */
   onBrand: '#FFFFFF',
+  /** Secondary text and icons on brand or photo surfaces; the same in both schemes. */
+  onBrandSoft: 'rgba(255,255,255,0.8)',
 };
 
 export type Palette = typeof LightColors;
@@ -87,6 +89,8 @@ const DarkColors: Palette = {
 
   screenMid: '#151735',
   onBrand: '#FFFFFF',
+  /** Secondary text and icons on brand or photo surfaces; the same in both schemes. */
+  onBrandSoft: 'rgba(255,255,255,0.8)',
 };
 
 // ---- Active scheme -------------------------------------------------------------

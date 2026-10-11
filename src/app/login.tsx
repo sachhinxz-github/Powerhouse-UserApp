@@ -370,7 +370,7 @@ const styles = themed(() => StyleSheet.create({
     marginTop: Spacing.xs,
   },
   brandSub: {
-    color: Colors.textOnDark,
+    color: Colors.onBrand,
     marginTop: Spacing.sm,
   },
   card: {

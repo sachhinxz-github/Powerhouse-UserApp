@@ -1,0 +1,31 @@
+{
+  "_note": "SAMPLE prices and offers for trying the booking flow: used only by the dev demo mode and the local emulator seed. It is never loaded into the live database by the admin app's 'Load starter content' button, so made-up prices cannot reach real customers. Staff set the real prices in the admin app (Sports Zone -> Pricing).",
+  "turfConfig": {
+    "settings": { "basePricePerHour": 800 }
+  },
+  "turfPricingRules": {
+    "evening": { "name": "Evening peak", "days": [], "dates": [], "from": "18:00", "to": "22:00", "pricePerHour": 1000, "priority": 1, "active": true, "order": 0 },
+    "weekend": { "name": "Weekend", "days": [0, 6], "dates": [], "from": "", "to": "", "pricePerHour": 1000, "priority": 1, "active": true, "order": 1 },
+    "weekend-evening": { "name": "Weekend evening", "days": [0, 6], "dates": [], "from": "18:00", "to": "23:00", "pricePerHour": 1200, "priority": 2, "active": true, "order": 2 }
+  },
+  "turfOffers": {
+    "weekday-morning": {
+      "title": "Weekday mornings 20% off",
+      "description": "Monday to Friday, any slot between 6 AM and 3 PM. Applied automatically when you book.",
+      "badge": "20% OFF",
+      "imageUrl": "",
+      "discountType": "percent",
+      "discountValue": 20,
+      "maxDiscount": null,
+      "minAmount": null,
+      "days": [1, 2, 3, 4, 5],
+      "from": "06:00",
+      "to": "15:00",
+      "startDate": "",
+      "endDate": "",
+      "firstBookingOnly": false,
+      "order": 1,
+      "active": true
+    }
+  }
+}

@@ -99,10 +99,10 @@ export default function WODScreen() {
               <ThemedText type="heading1" style={styles.heroTitle}>{workout.title}</ThemedText>
 
               <View style={styles.heroMeta}>
-                <MaterialCommunityIcons name="clock-outline" size={14} color={Colors.textSubtleOnDark} />
+                <MaterialCommunityIcons name="clock-outline" size={14} color={Colors.onBrandSoft} />
                 <ThemedText type="small" style={styles.heroMetaText}>{workout.duration}</ThemedText>
                 <View style={styles.dot} />
-                <MaterialCommunityIcons name="fire" size={14} color={Colors.textSubtleOnDark} />
+                <MaterialCommunityIcons name="fire" size={14} color={Colors.onBrandSoft} />
                 <ThemedText type="small" style={styles.heroMetaText}>{workout.calories}</ThemedText>
               </View>
             </View>
@@ -202,13 +202,13 @@ const styles = themed(() => StyleSheet.create({
     gap: 4,
   },
   heroMetaText: {
-    color: Colors.textSubtleOnDark,
+    color: Colors.onBrandSoft,
   },
   dot: {
     width: 3,
     height: 3,
     borderRadius: 2,
-    backgroundColor: Colors.textSubtleOnDark,
+    backgroundColor: Colors.onBrandSoft,
     marginHorizontal: Spacing.xs,
   },
   description: {

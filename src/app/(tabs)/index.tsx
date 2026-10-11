@@ -4,6 +4,10 @@ import { StyleSheet, Pressable, View, Image } from 'react-native';
 import { useRouter } from 'expo-router';
 import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
+import { Image as ExpoImage } from 'expo-image';
+
+import { HOME_HERO_BACKDROP } from '@/constants/media';
+import { imageSource } from '@/constants/venue';
 
 import { ThemedText } from '@/components/themed-text';
 import { Screen } from '@/components/ui/screen';
@@ -99,8 +103,8 @@ export default function HomeScreen() {
       key: 'checkin',
       label: isActiveVisit(todayVisit) ? 'Check out' : 'Check in',
       icon: 'qrcode-scan',
-      background: Colors.primary,
-      color: Colors.surface,
+      background: '#2A2D6B',
+      color: Colors.onBrand,
       onPress: () => router.push('/check-in'),
       hint: 'Record your arrival and departure',
     },
@@ -109,7 +113,7 @@ export default function HomeScreen() {
       label: 'Membership',
       icon: 'card-account-details-outline',
       background: Colors.softPink,
-      color: Colors.primary,
+      color: '#15173D',
       onPress: () => router.push('/membership'),
       hint: 'View and change your plan',
     },
@@ -157,6 +161,9 @@ export default function HomeScreen() {
             end={{ x: 1, y: 1 }}
             style={[styles.hero, Elevation.lg]}
           >
+            {/* The real gym front, washed into the card so the text stays readable. */}
+            <ExpoImage source={imageSource(HOME_HERO_BACKDROP)} style={[StyleSheet.absoluteFill, { opacity: 0.38 }]} contentFit="cover" transition={400} />
+            <LinearGradient colors={['rgba(21,23,61,0.2)', 'rgba(21,23,61,0.85)']} style={StyleSheet.absoluteFill} />
             <View style={styles.heroTop}>
               <View style={styles.heroCrown}>
                 <MaterialCommunityIcons name="crown" size={18} color={Colors.expiringAmber} />
@@ -169,14 +176,14 @@ export default function HomeScreen() {
             </ThemedText>
 
             <View style={styles.heroFooter}>
-              <ThemedText type="caption" style={{ color: Colors.textSubtleOnDark, flex: 1 }}>
+              <ThemedText type="caption" style={{ color: Colors.onBrandSoft, flex: 1 }}>
                 {user.membershipExpiry && user.membershipExpiry !== 'N/A'
                   ? `Renews ${user.membershipExpiry}`
                   : plan
                     ? `${formatInr(plan.priceInr)} · ${plan.months} month${plan.months === 1 ? '' : 's'}`
                     : 'Tap to choose a plan'}
               </ThemedText>
-              <MaterialCommunityIcons name="chevron-right" size={20} color={Colors.textSubtleOnDark} />
+              <MaterialCommunityIcons name="chevron-right" size={20} color={Colors.onBrandSoft} />
             </View>
           </LinearGradient>
         </Pressable>
@@ -228,7 +235,7 @@ export default function HomeScreen() {
               <MaterialCommunityIcons name="fire" size={22} color={Colors.expiringAmber} />
             </View>
             <View style={styles.planBody}>
-              <ThemedText type="label" style={{ color: Colors.textSubtleOnDark }}>
+              <ThemedText type="label" style={{ color: Colors.onBrandSoft }}>
                 Featured today
               </ThemedText>
               <ThemedText type="heading3" style={{ color: Colors.onBrand }}>
@@ -393,6 +400,7 @@ const styles = themed(() => StyleSheet.create({
     height: '100%',
   },
   hero: {
+    overflow: 'hidden',
     borderRadius: Layout.radius.xl,
     padding: Spacing.xl,
     marginBottom: Spacing.xl,

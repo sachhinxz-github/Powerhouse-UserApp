@@ -77,7 +77,8 @@
     "test:rules": "firebase emulators:exec --only firestore \"jest --config jest.rules.config.js\"",
     "test:all": "npm run test && npm run test:rules",
     "start:local": "node scripts/start-local.mjs",
-    "seed:local": "node scripts/seed-emulator.mjs"
+    "seed:local": "node scripts/seed-emulator.mjs",
+    "sync:engine": "node scripts/sync-turf-engine.mjs"
   },
   "private": true
 }

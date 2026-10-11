@@ -1,0 +1,133 @@
+{
+  "_note": "Starter content for the Sports Zone, taken from the coaching flyer. It is loaded into Firestore by the emulator seed and the admin app's 'Load starter content' button, and used by the dev-only demo mode. The member app never ships it as business content. Opening hours, facilities and FAQs are samples: edit them in the admin app.",
+  "turfConfig": {
+    "profile": {
+      "name": "Power House Sports Zone",
+      "subtitle": "Football & Cricket Turf",
+      "description": "Floodlit turf for football and cricket in Chettipalayam, with coaching for kids and school-going children.",
+      "logoUrl": "",
+      "coverUrl": "asset:turf-night-1",
+      "phone": "+91 63804 40860",
+      "whatsapp": "+91 63804 40860",
+      "email": "",
+      "address": "Star Majestic, Okkiliyapalayam Road, opposite Hydac Company, Chettipalayam, Coimbatore 641201",
+      "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Okkiliyapalayam+Road+Hydac+Chettipalayam+Coimbatore+641201",
+      "supportHours": "6:00 AM - 10:00 PM",
+      "rules": [
+        "Turf shoes or rubber studs only, no metal studs.",
+        "Please arrive 10 minutes before your slot.",
+        "No food or chewing gum on the turf."
+      ]
+    },
+    "ui": {
+      "tabTitle": "Sports",
+      "bookingNote": "Pick any free hour. Pay at the venue when you arrive.",
+      "features": { "turf": true, "booking": true, "coaching": true, "offers": true, "facilities": true, "gallery": true, "faq": true },
+      "sections": [
+        { "id": "hero", "type": "hero", "enabled": true },
+        { "id": "banners", "type": "banners", "enabled": true },
+        { "id": "book", "type": "book", "enabled": true, "title": "Book your turf", "subtitle": "Football and cricket slots, day and night", "ctaLabel": "Book a slot", "ctaAction": { "kind": "book" } },
+        { "id": "coaching", "type": "coaching", "enabled": true, "title": "Personal coaching", "subtitle": "For kids & school-going children" },
+        { "id": "sports", "type": "sports", "enabled": true, "title": "Sports" },
+        { "id": "offers", "type": "offers", "enabled": true, "title": "Offers" },
+        { "id": "facilities", "type": "facilities", "enabled": true, "title": "Facilities" },
+        { "id": "gallery", "type": "gallery", "enabled": true, "title": "Gallery" },
+        { "id": "hours", "type": "hours", "enabled": true, "title": "Opening hours" },
+        { "id": "faq", "type": "faq", "enabled": true, "title": "FAQs" },
+        { "id": "contact", "type": "contact", "enabled": true, "title": "Find us" }
+      ]
+    },
+    "settings": {
+      "status": "open",
+      "closedReason": "",
+      "turfType": "Floodlit artificial turf",
+      "slotMinutes": 60,
+      "minMinutes": 60,
+      "maxMinutes": 180,
+      "advanceDays": 7,
+      "customTimes": true,
+      "holdMinutes": 5,
+      "basePricePerHour": null,
+      "cancelCutoffHours": 2,
+      "cancellationTiers": [
+        { "hoursBefore": 4, "refundPercent": 100 },
+        { "hoursBefore": 2, "refundPercent": 50 }
+      ]
+    },
+    "hours": {
+      "note": "Sample hours - edit in the admin app.",
+      "week": {
+        "mon": { "open": true, "from": "06:00", "to": "22:00" },
+        "tue": { "open": true, "from": "06:00", "to": "22:00" },
+        "wed": { "open": true, "from": "06:00", "to": "22:00" },
+        "thu": { "open": true, "from": "06:00", "to": "22:00" },
+        "fri": { "open": true, "from": "06:00", "to": "22:00" },
+        "sat": { "open": true, "from": "06:00", "to": "23:00" },
+        "sun": { "open": true, "from": "06:00", "to": "23:00" }
+      }
+    }
+  },
+  "turfSports": {
+    "football": { "name": "Football", "icon": "soccer", "imageUrl": "asset:turf-night-2", "description": "5-a-side and 7-a-side games on artificial turf.", "order": 0, "active": true },
+    "cricket": { "name": "Cricket", "icon": "cricket", "imageUrl": "asset:turf-night-3", "description": "Box cricket and net practice.", "order": 1, "active": true }
+  },
+  "turfFacilities": {
+    "floodlights": { "name": "Floodlights", "icon": "lightbulb-on-outline", "description": "Play late into the evening", "order": 0, "active": true },
+    "parking": { "name": "Parking", "icon": "car-outline", "description": "Free parking on site", "order": 1, "active": true },
+    "water": { "name": "Drinking water", "icon": "cup-water", "description": "", "order": 2, "active": true },
+    "washroom": { "name": "Washroom", "icon": "toilet", "description": "", "order": 3, "active": true },
+    "changing": { "name": "Changing room", "icon": "hanger", "description": "", "order": 4, "active": true },
+    "seating": { "name": "Seating", "icon": "seat-outline", "description": "For parents and spectators", "order": 5, "active": true },
+    "equipment": { "name": "Equipment", "icon": "cricket", "description": "Balls, bats and bibs available", "order": 6, "active": true }
+  },
+  "turfGallery": {
+    "g1": { "imageUrl": "asset:turf-night-1", "caption": "The turf under floodlights", "order": 0, "active": true },
+    "g2": { "imageUrl": "asset:turf-sunset", "caption": "Sunset at the turf", "order": 1, "active": true },
+    "g3": { "imageUrl": "asset:turf-night-2", "caption": "Full pitch", "order": 2, "active": true },
+    "g4": { "imageUrl": "asset:turf-night-3", "caption": "Ready for kick-off", "order": 3, "active": true },
+    "g5": { "imageUrl": "asset:gym-front", "caption": "PowerHouse Fitness Studio next door", "order": 4, "active": true }
+  },
+  "turfBanners": {
+    "coaching": {
+      "title": "Football & Cricket Coaching",
+      "subtitle": "For kids & school-going children - only ₹3,500 a month, 3 sessions a week",
+      "imageUrl": "asset:turf-sunset",
+      "ctaLabel": "View coaching",
+      "ctaAction": { "kind": "coaching", "target": "kids-football-cricket" },
+      "startDate": "",
+      "endDate": "",
+      "order": 0,
+      "active": true
+    }
+  },
+  "turfOffers": {
+    "both-sports": { "title": "Two sports, one fee", "description": "Football and cricket coaching together for ₹3,500 a month.", "badge": "Coaching", "imageUrl": "", "startDate": "", "endDate": "", "order": 0, "active": true }
+  },
+  "turfFaqs": {
+    "shoes": { "question": "What shoes can we wear?", "answer": "Turf shoes or rubber studs. Metal studs are not allowed.", "order": 0, "active": true },
+    "age": { "question": "What age is the coaching for?", "answer": "Kids and school-going children. Beginners are welcome; we coach from basic to advanced.", "order": 1, "active": true },
+    "book": { "question": "How do I book a slot?", "answer": "Open Book a slot, pick a day and a free start time. You can also call or WhatsApp us.", "order": 2, "active": true }
+  },
+  "coachingPrograms": {
+    "kids-football-cricket": {
+      "name": "Football & Cricket Coaching",
+      "tagline": "For kids & school-going children",
+      "sports": ["Football", "Cricket"],
+      "description": "Improve your skills and excel in both sports. High-quality coaching from basic to advanced, three sessions every week.",
+      "ageGroup": "Kids & school-going children",
+      "level": "Basic to advanced",
+      "sessionsPerWeek": 3,
+      "sessionMinutes": 60,
+      "monthlyFee": 3500,
+      "maxStudents": 40,
+      "schedule": "3 sessions a week - timings shared on registration",
+      "coachName": "",
+      "coachPhotoUrl": "",
+      "imageUrl": "asset:turf-sunset",
+      "highlights": ["Improve your skills & excel in both sports", "High-quality coaching from basic to advanced", "Weekly 3 sessions"],
+      "registrationOpen": true,
+      "order": 0,
+      "active": true
+    }
+  }
+}

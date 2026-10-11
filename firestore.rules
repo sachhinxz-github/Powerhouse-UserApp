@@ -123,5 +123,452 @@ service cloud.firestore {
       allow delete: if false;
       allow read, write: if isStaff();
     }
+
+    // ---- Sports Zone (turf + coaching) ---------------------------------------
+    // Content the admin app publishes and the member app renders: readable by
+    // any signed-in member, written only by staff.
+    match /turfConfig/{id} {
+      allow read: if isSignedIn();
+      allow write: if isStaff();
+    }
+    match /turfSports/{id} {
+      allow read: if isSignedIn();
+      allow write: if isStaff();
+    }
+    match /turfFacilities/{id} {
+      allow read: if isSignedIn();
+      allow write: if isStaff();
+    }
+    match /turfGallery/{id} {
+      allow read: if isSignedIn();
+      allow write: if isStaff();
+    }
+    match /turfBanners/{id} {
+      allow read: if isSignedIn();
+      allow write: if isStaff();
+    }
+    match /turfOffers/{id} {
+      allow read: if isSignedIn();
+      allow write: if isStaff();
+    }
+    match /turfFaqs/{id} {
+      allow read: if isSignedIn();
+      allow write: if isStaff();
+    }
+    match /coachingPrograms/{id} {
+      allow read: if isSignedIn();
+      allow write: if isStaff();
+    }
+
+    // Coaching sign-ups. A member may only create a `pending` sign-up for
+    // themselves, for a program that exists, with exactly these fields; staff
+    // approve or reject it in the admin app. Members cannot edit or delete.
+    match /coachingEnrolments/{id} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn()
+                    && request.resource.data.keys().hasOnly(['programId', 'programName', 'userId', 'studentName',
+                         'studentAge', 'guardianName', 'phone', 'note', 'status', 'createdAt'])
+                    && request.resource.data.userId == request.auth.uid
+                    && request.resource.data.status == 'pending'
+                    && request.resource.data.programId is string
+                    && exists(/databases/$(database)/documents/coachingPrograms/$(request.resource.data.programId))
+                    && request.resource.data.studentName is string
+                    && request.resource.data.studentName.size() > 0
+                    && request.resource.data.studentName.size() <= 60
+                    && request.resource.data.studentAge is int
+                    && request.resource.data.studentAge >= 3
+                    && request.resource.data.studentAge <= 80
+                    && request.resource.data.guardianName is string
+                    && request.resource.data.guardianName.size() <= 60
+                    && request.resource.data.phone is string
+                    && request.resource.data.phone.size() >= 10
+                    && request.resource.data.phone.size() <= 16;
+      allow update, delete: if false;
+      allow read, write: if isStaff();
+    }
+
+    // ---- Turf booking: configuration and audit --------------------------------
+    // Special dates override the weekly hours and pricing rules set the rates.
+    // The admin app writes both; the member app reads them to draw each day.
+    match /turfSpecialDates/{date} {
+      allow read: if isSignedIn();
+      allow write: if isStaff();
+    }
+    match /turfPricingRules/{id} {
+      allow read: if isSignedIn();
+      allow write: if isStaff();
+    }
+
+    // The staff audit log is append-only. Staff add entries under their own id
+    // and read them; nobody edits or removes one, and members never see it.
+    match /turfAudit/{id} {
+      allow read: if isStaff();
+      allow create: if isStaff() && request.resource.data.staffId == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // ---- Turf booking: the day ledger and bookings ----------------------------
+    // turfDays/{date} is the ledger of one day: a map of its taken half-hour
+    // cells, keyed "HHmm". A booking of 9:30 - 11:00 owns cells 0930, 1000 and
+    // 1030, so two ranges overlap exactly when they share a cell, whether they
+    // came from a fixed slot or a custom time. A cell is
+    //   {b: bookingId, u: ownerUid, s: 'held' | 'booked' | 'blocked', x: holdExpiryMs}
+    // where only a held cell has `x`, and it stops counting once `x` has passed.
+    //
+    // A member writes a booking and its cells in one transaction, and each rule
+    // reads the other document as that transaction leaves it (getAfter):
+    //   - a booking is valid only if the ledger then holds exactly its cells;
+    //   - a ledger write is valid only if one booking of the caller (`via`)
+    //     accounts for every cell that changed: it takes cells that were free,
+    //     or releases cells that were its own.
+    // A booked or blocked cell, or one under a live hold, is never free, so of
+    // two people booking the same time the second is refused as a whole.
+    // Rules have no loops: the longest member booking is 8 cells (4 hours), and
+    // every per-cell check below is written out for cells 0 to 7.
+    function turfDoc(name, id) {
+      return /databases/$(database)/documents/$(name)/$(id);
+    }
+
+    // Every cell key of a day, in order. A booking's cells are one slice of it.
+    function cellKeys() {
+      return ['0000', '0030', '0100', '0130', '0200', '0230', '0300', '0330',
+              '0400', '0430', '0500', '0530', '0600', '0630', '0700', '0730',
+              '0800', '0830', '0900', '0930', '1000', '1030', '1100', '1130',
+              '1200', '1230', '1300', '1330', '1400', '1430', '1500', '1530',
+              '1600', '1630', '1700', '1730', '1800', '1830', '1900', '1930',
+              '2000', '2030', '2100', '2130', '2200', '2230', '2300', '2330'];
+    }
+
+    // The ledger cell a booking owns: held with its expiry, or booked.
+    function cellOf(bookingId, booking) {
+      return booking.status == 'held'
+               ? {'b': bookingId, 'u': booking.userId, 's': 'held', 'x': booking.holdExpiresAt}
+               : {'b': bookingId, 'u': booking.userId, 's': 'booked'};
+    }
+
+    // After this transaction the ledger holds the booking's cell at every one
+    // of its keys.
+    function ledgerHolds(bookingId, booking) {
+      let ledger = getAfter(turfDoc('turfDays', booking.date)).data.cells;
+      let cell = cellOf(bookingId, booking);
+      let keys = booking.cells;
+      let n = keys.size();
+      return ledger.get(keys[0], null) == cell
+             && (n < 2 || ledger.get(keys[1], null) == cell)
+             && (n < 3 || ledger.get(keys[2], null) == cell)
+             && (n < 4 || ledger.get(keys[3], null) == cell)
+             && (n < 5 || ledger.get(keys[4], null) == cell)
+             && (n < 6 || ledger.get(keys[5], null) == cell)
+             && (n < 7 || ledger.get(keys[6], null) == cell)
+             && (n < 8 || ledger.get(keys[7], null) == cell);
+    }
+
+    // After this transaction none of the booking's cells belong to it. A cell
+    // that an expired hold lost to someone else stays theirs.
+    function ledgerFreed(bookingId, booking) {
+      let day = turfDoc('turfDays', booking.date);
+      let ledger = existsAfter(day) ? getAfter(day).data.get('cells', {}) : {};
+      let keys = booking.cells;
+      let n = keys.size();
+      return (n < 1 || notOwned(ledger, keys[0], bookingId))
+             && (n < 2 || notOwned(ledger, keys[1], bookingId))
+             && (n < 3 || notOwned(ledger, keys[2], bookingId))
+             && (n < 4 || notOwned(ledger, keys[3], bookingId))
+             && (n < 5 || notOwned(ledger, keys[4], bookingId))
+             && (n < 6 || notOwned(ledger, keys[5], bookingId))
+             && (n < 7 || notOwned(ledger, keys[6], bookingId))
+             && (n < 8 || notOwned(ledger, keys[7], bookingId));
+    }
+    function notOwned(ledger, key, bookingId) {
+      return !(key in ledger) || ledger[key].b != bookingId;
+    }
+
+    // A whole number of half-hour cells inside one day, 8 at most, with exactly
+    // the matching cell keys and start instant. `day` is the date at midnight
+    // UTC; the venue (Asia/Kolkata) is 5:30 ahead all year. A date that does
+    // not exist is an error, which refuses the write.
+    function validRange(d, day) {
+      return d.date is string
+             && d.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+             && d.startMin is int
+             && d.endMin is int
+             && d.startMin >= 0
+             && d.endMin <= 1440
+             && d.startMin % 30 == 0
+             && d.endMin % 30 == 0
+             && d.endMin > d.startMin
+             && d.endMin - d.startMin <= 240
+             && d.cells == cellKeys()[d.startMin / 30:d.endMin / 30]
+             && d.startAt == day.toMillis() - 19800000 + d.startMin * 60000;
+    }
+
+    // Whole rupees that add up. The amounts come from the app's quote: rules
+    // cannot work a price out from the pricing rules and offers.
+    function validPricing(p) {
+      return p is map
+             && p.keys().hasOnly(['base', 'discount', 'total', 'offerId', 'offerTitle'])
+             && p.discount is int
+             && p.discount >= 0
+             && (p.total == null
+                   ? p.base == null && p.discount == 0
+                   : p.base is int && p.total is int && p.total >= 0 && p.total == p.base - p.discount)
+             && (p.offerId == null || p.offerId is string)
+             && (p.offerTitle == null || p.offerTitle is string);
+    }
+
+    // "06:30" -> 390. The admin app saves times as zero-padded HH:mm.
+    function minutesOf(time) {
+      let parts = time.split(':');
+      return int(parts[0]) * 60 + int(parts[1]);
+    }
+    function isTime(time) {
+      return time is string && time.matches('([01]?[0-9]|2[0-3]):[0-5][0-9]|24:00');
+    }
+
+    // The opening hours of a date: a special date replaces the weekly hours.
+    function openingOf(date, day) {
+      return exists(turfDoc('turfSpecialDates', date))
+               ? get(turfDoc('turfSpecialDates', date)).data
+               : get(turfDoc('turfConfig', 'hours')).data.week[['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'][day.dayOfWeek() - 1]];
+    }
+
+    // The range sits inside the opening hours. A closing time at or before the
+    // opening time ("24:00", "00:00") means midnight.
+    function insideHours(opening, startMin, endMin) {
+      let from = minutesOf(opening.from);
+      let to = minutesOf(opening.to);
+      return opening.open == true
+             && isTime(opening.from)
+             && isTime(opening.to)
+             && startMin >= from
+             && endMin <= (to <= from ? 1440 : to);
+    }
+
+    // What staff configured, as the turf engine reads it: the turf is open, the
+    // length is allowed, the start is still ahead and no later than the last
+    // bookable day (today at the venue plus advanceDays - 1), and the range is
+    // inside that date's opening hours. A field missing from the settings takes
+    // the engine's default (DEFAULT_SETTINGS).
+    function bookable(d, day, settings) {
+      let nowMs = request.time.toMillis();
+      let length = d.endMin - d.startMin;
+      let ahead = int(settings.get('advanceDays', 7));
+      return settings.get('status', 'open') == 'open'
+             && length >= settings.get('minMinutes', 60)
+             && length <= settings.get('maxMinutes', 180)
+             && d.startAt > nowMs
+             && day.toMillis() / 86400000 < (nowMs + 19800000) / 86400000 + (ahead < 1 ? 1 : ahead)
+             && insideHours(openingOf(d.date, day), d.startMin, d.endMin);
+    }
+
+    // A hold lasts as long as staff allow (30 minutes at most). The expiry is
+    // set by the phone, so two minutes' grace covers a clock that runs fast.
+    function validHold(d, settings) {
+      let nowMs = request.time.toMillis();
+      let minutes = settings.get('holdMinutes', 5);
+      return d.holdExpiresAt is number
+             && d.holdExpiresAt > nowMs
+             && d.holdExpiresAt <= nowMs + (minutes > 30 ? 30 : minutes) * 60000 + 120000;
+    }
+
+    // A member's new booking: a hold while they check out, or confirmed straight
+    // away. Only their own, from the app, unpaid, with nothing staff-only on it;
+    // a valid range that staff allow; and its cells in the ledger.
+    function memberBooks(bookingId) {
+      let d = request.resource.data;
+      let day = timestamp.date(int(d.date[0:4]), int(d.date[5:7]), int(d.date[8:10]));
+      let settings = get(turfDoc('turfConfig', 'settings')).data;
+      return bookingId.matches('TRF[0-9]{8}')
+             && d.keys().hasOnly(['userId', 'name', 'phone', 'sportId', 'sportName', 'date', 'startMin', 'endMin',
+                  'cells', 'startAt', 'status', 'holdExpiresAt', 'payment', 'paymentStatus', 'pricing', 'source',
+                  'createdAt', 'confirmedAt'])
+             && d.userId == request.auth.uid
+             && d.source == 'app'
+             && d.payment == 'venue'
+             && d.paymentStatus == 'unpaid'
+             && d.name is string
+             && d.name.size() <= 80
+             && d.phone is string
+             && d.phone.size() <= 16
+             && d.sportId is string
+             && d.sportId.size() <= 80
+             && d.sportName is string
+             && d.sportName.size() <= 80
+             && d.createdAt is number
+             && validPricing(d.pricing)
+             && validRange(d, day)
+             && bookable(d, day, settings)
+             && (d.status == 'held'
+                   ? validHold(d, settings) && !('confirmedAt' in d)
+                   : d.status == 'confirmed' && d.holdExpiresAt == null && d.confirmedAt is number && d.phone.size() >= 10)
+             && ledgerHolds(bookingId, d);
+    }
+
+    // Held -> confirmed, while the hold is still live. Only the status and the
+    // contact details change, and the ledger turns its cells into booked ones.
+    function memberConfirms(bookingId) {
+      let d = request.resource.data;
+      return resource.data.status == 'held'
+             && d.status == 'confirmed'
+             && request.time.toMillis() < resource.data.holdExpiresAt
+             && d.diff(resource.data).affectedKeys().hasOnly(['status', 'confirmedAt', 'name', 'phone'])
+             && d.confirmedAt is number
+             && d.name is string
+             && d.name.size() <= 80
+             && d.phone is string
+             && d.phone.size() >= 10
+             && d.phone.size() <= 16
+             && ledgerHolds(bookingId, d);
+    }
+
+    // Held or confirmed -> cancelled, which frees its cells. The price, the
+    // payment status and every other field stay as they were. A confirmed
+    // booking can only be cancelled while the staff's cut-off allows.
+    function memberCancels(bookingId) {
+      let d = request.resource.data;
+      return (resource.data.status == 'held'
+               || (resource.data.status == 'confirmed' && cancellationOpen(resource.data)))
+             && d.status == 'cancelled'
+             && d.diff(resource.data).affectedKeys().hasOnly(['status', 'cancelledAt', 'cancelledBy', 'cancelReason', 'refund'])
+             && d.cancelledAt is number
+             && d.cancelledBy == 'member'
+             && d.cancelReason is string
+             && d.cancelReason.size() <= 500
+             && validRefund(d, d.refund)
+             && ledgerFreed(bookingId, d);
+    }
+
+    // Members can cancel a confirmed booking in the app until the staff-set
+    // cut-off before its start; after that it goes through the desk. A hold can
+    // always be released. Five minutes' grace covers the write arriving.
+    function cancellationOpen(booking) {
+      let settings = get(turfDoc('turfConfig', 'settings')).data;
+      let nowMs = request.time.toMillis();
+      return booking.startAt > nowMs
+             && booking.startAt - nowMs + 300000 >= settings.get('cancelCutoffHours', 2) * 3600000;
+    }
+
+    // The refund recorded with a cancellation (worked out, not paid by the app):
+    // a share of the booking's own total, and never more than the policy gives.
+    // The keys are the engine's refundFor() result.
+    function validRefund(booking, refund) {
+      let total = booking.pricing.total == null ? 0 : booking.pricing.total;
+      return refund is map
+             && refund.keys().hasOnly(['percent', 'amount', 'allowed', 'hoursLeft'])
+             && refund.percent is number
+             && refund.percent >= 0
+             && refund.percent <= 100
+             && refund.amount is int
+             && refund.amount >= 0
+             && math.abs(refund.amount * 100 - total * refund.percent) <= 50
+             && (refund.percent == 0 || policyGives(booking, refund.percent));
+    }
+
+    // The staff's cancellation policy: nothing once the booking has started or
+    // the cut-off has passed, else the refund of a tier whose notice the booking
+    // still has (the first 8 tiers are checked). Five minutes' grace covers the
+    // time between the app working the refund out and the write arriving.
+    function policyGives(booking, percent) {
+      let settings = get(turfDoc('turfConfig', 'settings')).data;
+      let tiers = settings.get('cancellationTiers', []);
+      let n = tiers.size();
+      let nowMs = request.time.toMillis();
+      let left = booking.startAt - nowMs + 300000;
+      return booking.startAt > nowMs
+             && left >= settings.get('cancelCutoffHours', 2) * 3600000
+             && ((n > 0 && tierGives(tiers[0], left, percent))
+                 || (n > 1 && tierGives(tiers[1], left, percent))
+                 || (n > 2 && tierGives(tiers[2], left, percent))
+                 || (n > 3 && tierGives(tiers[3], left, percent))
+                 || (n > 4 && tierGives(tiers[4], left, percent))
+                 || (n > 5 && tierGives(tiers[5], left, percent))
+                 || (n > 6 && tierGives(tiers[6], left, percent))
+                 || (n > 7 && tierGives(tiers[7], left, percent)));
+    }
+    function tierGives(tier, left, percent) {
+      return tier.hoursBefore * 3600000 <= left && percent <= tier.refundPercent;
+    }
+
+    // A member's write to a day's ledger. `via` names the booking it belongs to:
+    // one of the caller's own, for this date, as this transaction leaves it.
+    // Only that booking's cells may change, and only the way its status says:
+    // a held or confirmed booking takes them, a cancelled one releases them.
+    function memberLedgerWrite(date) {
+      let after = request.resource.data;
+      let before = resource == null ? {} : resource.data;
+      let booking = getAfter(turfDoc('turfBookings', after.via)).data;
+      let was = before.get('cells', {});
+      return after.diff(before).affectedKeys().hasOnly(['date', 'cells', 'via'])
+             && after.date == date
+             && after.via is string
+             && after.cells is map
+             && booking.userId == request.auth.uid
+             && booking.date == date
+             && booking.cells.size() <= 8
+             && after.cells.diff(was).affectedKeys().hasOnly(booking.cells)
+             && (booking.status == 'cancelled'
+                   ? releasesCells(was, after.cells, booking.cells, after.via)
+                   : (booking.status == 'held' || booking.status == 'confirmed')
+                     && takesCells(was, after.cells, booking.cells, cellOf(after.via, booking)));
+    }
+
+    // Every cell of the booking was free to take and now holds its cell.
+    function takesCells(was, now, keys, cell) {
+      let n = keys.size();
+      let nowMs = request.time.toMillis();
+      return takesCell(was, now, keys[0], cell, nowMs)
+             && (n < 2 || takesCell(was, now, keys[1], cell, nowMs))
+             && (n < 3 || takesCell(was, now, keys[2], cell, nowMs))
+             && (n < 4 || takesCell(was, now, keys[3], cell, nowMs))
+             && (n < 5 || takesCell(was, now, keys[4], cell, nowMs))
+             && (n < 6 || takesCell(was, now, keys[5], cell, nowMs))
+             && (n < 7 || takesCell(was, now, keys[6], cell, nowMs))
+             && (n < 8 || takesCell(was, now, keys[7], cell, nowMs));
+    }
+    // Free means empty, already this booking's, or a hold that has run out.
+    function takesCell(was, now, key, cell, nowMs) {
+      let old = was.get(key, null);
+      return (old == null || old.b == cell.b || (old.s == 'held' && old.get('x', 0) <= nowMs))
+             && now.get(key, null) == cell;
+    }
+
+    // Cancelling only removes cells, and only the booking's own: a cell that is
+    // gone was empty or its own, and a cell that remains is someone else's.
+    function releasesCells(was, now, keys, bookingId) {
+      let n = keys.size();
+      let diff = now.diff(was);
+      return diff.addedKeys().size() == 0
+             && diff.changedKeys().size() == 0
+             && (n < 1 || releasesCell(was, now, keys[0], bookingId))
+             && (n < 2 || releasesCell(was, now, keys[1], bookingId))
+             && (n < 3 || releasesCell(was, now, keys[2], bookingId))
+             && (n < 4 || releasesCell(was, now, keys[3], bookingId))
+             && (n < 5 || releasesCell(was, now, keys[4], bookingId))
+             && (n < 6 || releasesCell(was, now, keys[5], bookingId))
+             && (n < 7 || releasesCell(was, now, keys[6], bookingId))
+             && (n < 8 || releasesCell(was, now, keys[7], bookingId));
+    }
+    function releasesCell(was, now, key, bookingId) {
+      return key in now ? now[key].b != bookingId : (!(key in was) || was[key].b == bookingId);
+    }
+
+    match /turfDays/{date} {
+      // No names or phones here: only which cells are taken, and by which booking.
+      allow read: if isSignedIn();
+      allow read, write: if isStaff();
+      allow create, update: if isSignedIn() && memberLedgerWrite(date);
+    }
+
+    match /turfBookings/{bookingId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow read, write: if isStaff();
+      allow create: if isSignedIn() && memberBooks(bookingId);
+      // The only member edits are confirming a hold and cancelling. Bookings are
+      // never deleted: cancelling keeps the record and frees the time.
+      allow update: if isSignedIn()
+                    && resource.data.userId == request.auth.uid
+                    && resource.data.cells.size() <= 8
+                    && (memberConfirms(bookingId) || memberCancels(bookingId));
+    }
   }
 }

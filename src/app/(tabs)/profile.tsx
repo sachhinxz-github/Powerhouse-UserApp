@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Colors, Elevation, Layout, Spacing, themed } from '@/constants/theme';
 import { validateAvatarSize } from '@/utils/avatar';
 import { PROFILE_BACKDROP } from '@/constants/media';
+import { imageSource } from '@/constants/venue';
 import { useUserStore } from '../../store/userStore';
 import { calculateStreak, subscribeToRecentCheckIns } from '../../services/checkins';
 import { subscribeToWorkoutLogs, summarizeLogs } from '../../services/workout-logs';
@@ -176,7 +177,7 @@ export default function ProfileScreen() {
         {/* Soft photographic band behind the avatar, faded into the page. */}
         <View style={styles.headerBackdrop} pointerEvents="none">
           <ExpoImage
-            source={{ uri: PROFILE_BACKDROP }}
+            source={imageSource(PROFILE_BACKDROP)}
             style={StyleSheet.absoluteFill}
             contentFit="cover"
             transition={500}

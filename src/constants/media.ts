@@ -10,6 +10,8 @@
  * every screen reads from this file, so nothing else changes.
  */
 
+import { VENUE_PHOTOS, type ImageRef } from './venue';
+
 const unsplash = (id: string, w = 1200) =>
   `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=80`;
 
@@ -20,10 +22,11 @@ const unsplash = (id: string, w = 1200) =>
  * pans and zooms each one and cross-fades between them, which reads like
  * footage without shipping any.
  */
-export const LOGIN_BACKDROPS = [
-  unsplash('photo-1534438327276-14e5300c3a48', 1400), // gym floor, weights
-  unsplash('photo-1571019613454-1cb2f99b2d8b', 1400), // training, motion
-  unsplash('photo-1517836357463-d25dfeac3438', 1400), // barbell rack
+export const LOGIN_BACKDROPS: ImageRef[] = [
+  VENUE_PHOTOS['gym-floor'], // the real gym floor
+  VENUE_PHOTOS['gym-front'], // the entrance at sunset
+  VENUE_PHOTOS['turf-night-1'], // the turf under floodlights
+  VENUE_PHOTOS['gym-members-2'],
 ];
 
 /**
@@ -45,7 +48,10 @@ export const EMPTY_STATE_IMAGES = {
 };
 
 /** Backdrop behind the membership plan header. */
-export const MEMBERSHIP_BACKDROP = unsplash('photo-1581009146145-b5ef050c2e1e', 1200);
+export const MEMBERSHIP_BACKDROP: ImageRef = VENUE_PHOTOS['gym-members-1'];
 
 /** Backdrop behind the profile identity block. */
-export const PROFILE_BACKDROP = unsplash('photo-1534258936925-c58bed479fcb', 1200);
+export const PROFILE_BACKDROP: ImageRef = VENUE_PHOTOS['gym-floor'];
+
+/** Photo behind the membership card on the home screen. */
+export const HOME_HERO_BACKDROP: ImageRef = VENUE_PHOTOS['gym-front'];

@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Colors, Elevation, Layout, Spacing, themed } from '@/constants/theme';
 import { MEMBERSHIP_BACKDROP } from '@/constants/media';
+import { imageSource } from '@/constants/venue';
 import {
   MembershipPlan,
   PLAN_CATEGORIES,
@@ -105,7 +106,7 @@ export default function MembershipScreen() {
         <View style={[styles.current, Elevation.lg]}>
           {/* Photo sits under a gradient so the plan name stays readable. */}
           <Image
-            source={{ uri: MEMBERSHIP_BACKDROP }}
+            source={imageSource(MEMBERSHIP_BACKDROP)}
             style={StyleSheet.absoluteFill}
             contentFit="cover"
             transition={500}
@@ -120,7 +121,7 @@ export default function MembershipScreen() {
             style={StyleSheet.absoluteFill}
           />
           <View style={styles.currentTop}>
-            <ThemedText type="label" style={{ color: Colors.textSubtleOnDark }}>
+            <ThemedText type="label" style={{ color: Colors.onBrandSoft }}>
               Current plan
             </ThemedText>
             {currentPlan ? <Badge label="Active" tone="success" /> : null}
@@ -128,7 +129,7 @@ export default function MembershipScreen() {
           <ThemedText type="heading1" style={{ color: Colors.onBrand, marginTop: Spacing.sm }}>
             {user.membershipPlan}
           </ThemedText>
-          <ThemedText type="small" style={{ color: Colors.textSubtleOnDark, marginTop: 2 }}>
+          <ThemedText type="small" style={{ color: Colors.onBrandSoft, marginTop: 2 }}>
             {user.membershipExpiry && user.membershipExpiry !== 'N/A'
               ? `Renews ${user.membershipExpiry}`
               : 'No renewal date set yet'}

@@ -149,6 +149,7 @@ export const useUserStore = create<UserState>((set, get) => ({
         id: DEMO_USER_ID,
         name: 'Demo Member',
         email: 'demo@powerhouse.local',
+        phone: '98400 12345',
         isOnboarded: true,
         fitnessLevel: 'Intermediate',
         fitnessGoal: 'Build muscle',

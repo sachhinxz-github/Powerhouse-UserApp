@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { imageSource, type ImageRef } from '@/constants/venue';
 import { StyleSheet, View, useWindowDimensions, Platform } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -21,7 +22,7 @@ type CinematicBackgroundProps = {
   /** `require(...)` result or a remote URL. Null falls back to animated stills. */
   video?: number | string | null;
   /** Stills cross-faded with a slow pan/zoom when there is no video. */
-  images: string[];
+  images: ImageRef[];
   /** Seconds each still is held before cross-fading. */
   holdSeconds?: number;
   /** 0-1. How heavily the content scrim darkens the backdrop. */
@@ -92,7 +93,7 @@ function StillsBackdrop({
   holdSeconds,
   scrim,
 }: {
-  images: string[];
+  images: ImageRef[];
   holdSeconds: number;
   scrim: number;
 }) {
@@ -140,7 +141,7 @@ function StillsBackdrop({
   return (
     <View style={[StyleSheet.absoluteFill, styles.base]} pointerEvents="none">
       <AnimatedImage
-        source={{ uri: images[index] }}
+        source={imageSource(images[index])}
         style={[{ width, height }, animatedStyle]}
         contentFit="cover"
         transition={600}
