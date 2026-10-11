@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "PowerHouse-UserApp",
+    "name": "PowerHouse",
     "slug": "PowerHouse-UserApp",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -11,7 +11,8 @@
       "icon": "./assets/expo.icon",
       "infoPlist": {
         "NSCameraUsageDescription": "PowerHouse uses the camera to scan the check-in code at the gym."
-      }
+      },
+      "bundleIdentifier": "com.powerhouse.userapp"
     },
     "android": {
       "adaptiveIcon": {
@@ -25,7 +26,8 @@
         "CAMERA",
         "RECEIVE_BOOT_COMPLETED",
         "VIBRATE"
-      ]
+      ],
+      "package": "com.powerhouse.userapp"
     },
     "web": {
       "output": "static",
