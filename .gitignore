@@ -53,3 +53,8 @@ example
 # Firebase emulator logs
 firestore-debug.log
 firebase-debug.log
+
+# Firebase service-account keys must never be committed.
+*adminsdk*.json
+*service-account*.json
+serviceAccount*.json
