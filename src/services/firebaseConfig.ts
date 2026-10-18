@@ -6,7 +6,8 @@ import { getStorage, connectStorageEmulator } from 'firebase/storage';
 import { EMULATOR_HOST } from './emulator';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// TODO: Replace with your Firebase project configuration
+// Public web config for the powerhouse-project-c4714 Firebase project. These
+// values are not secrets: the security rules in firestore.rules protect data.
 const firebaseConfig = {
   apiKey: "AIzaSyBxCuyZj93RpKgdhlO1133ug9ncXf90JL0",
   authDomain: "powerhouse-project-c4714.firebaseapp.com",
