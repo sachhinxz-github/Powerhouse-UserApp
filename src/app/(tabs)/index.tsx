@@ -18,6 +18,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ForYou } from '@/components/for-you';
 import { Colors, Elevation, Layout, Spacing, themed } from '@/constants/theme';
 import { findPlanByName, formatInr } from '@/constants/membership';
+import { expiryBadge, expiryLine, expiryStatus } from '@/utils/membership-status';
 import { visibleAnnouncements } from '../../services/content';
 import { useUserStore } from '../../store/userStore';
 import {
@@ -120,6 +121,8 @@ export default function HomeScreen() {
   ];
 
   const plan = findPlanByName(user.membershipPlan, plans);
+  const planBadge = expiryBadge(expiryStatus(user.membershipExpiry));
+  const planLine = expiryLine(user.membershipExpiry);
   const active = isActiveVisit(todayVisit);
 
   return (
@@ -168,7 +171,7 @@ export default function HomeScreen() {
               <View style={styles.heroCrown}>
                 <MaterialCommunityIcons name="crown" size={18} color={Colors.expiringAmber} />
               </View>
-              <Badge label="Active" tone="success" />
+              {planBadge ? <Badge label={planBadge.label} tone={planBadge.tone} /> : null}
             </View>
 
             <ThemedText type="heading2" style={{ color: Colors.onBrand, marginTop: Spacing.md }}>
@@ -177,8 +180,8 @@ export default function HomeScreen() {
 
             <View style={styles.heroFooter}>
               <ThemedText type="caption" style={{ color: Colors.onBrandSoft, flex: 1 }}>
-                {user.membershipExpiry && user.membershipExpiry !== 'N/A'
-                  ? `Renews ${user.membershipExpiry}`
+                {planLine
+                  ? planLine
                   : plan
                     ? `${formatInr(plan.priceInr)} · ${plan.months} month${plan.months === 1 ? '' : 's'}`
                     : 'Tap to choose a plan'}

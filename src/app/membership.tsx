@@ -32,6 +32,7 @@ import {
   recentDecision,
 } from '../services/membership';
 import { useUserStore } from '../store/userStore';
+import { expiryBadge, expiryLine, expiryStatus } from '@/utils/membership-status';
 import { useContentStore } from '@/store/contentStore';
 
 export default function MembershipScreen() {
@@ -57,6 +58,7 @@ export default function MembershipScreen() {
 
   if (!user) return null;
 
+  const planBadge = currentPlan ? expiryBadge(expiryStatus(user.membershipExpiry)) : null;
   const pending = request?.status === 'pending' ? request : null;
   const decision = recentDecision(request);
   const activeCategory = PLAN_CATEGORIES.find(c => c.id === category)!;
@@ -124,15 +126,13 @@ export default function MembershipScreen() {
             <ThemedText type="label" style={{ color: Colors.onBrandSoft }}>
               Current plan
             </ThemedText>
-            {currentPlan ? <Badge label="Active" tone="success" /> : null}
+            {planBadge ? <Badge label={planBadge.label} tone={planBadge.tone} /> : null}
           </View>
           <ThemedText type="heading1" style={{ color: Colors.onBrand, marginTop: Spacing.sm }}>
             {user.membershipPlan}
           </ThemedText>
           <ThemedText type="small" style={{ color: Colors.onBrandSoft, marginTop: 2 }}>
-            {user.membershipExpiry && user.membershipExpiry !== 'N/A'
-              ? `Renews ${user.membershipExpiry}`
-              : 'No renewal date set yet'}
+            {expiryLine(user.membershipExpiry) ?? 'No end date set yet'}
           </ThemedText>
         </View>
       </Animated.View>

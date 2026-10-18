@@ -15,6 +15,7 @@ import { IconChip } from '@/components/ui/icon-chip';
 import { Button } from '@/components/ui/button';
 import { Colors, Elevation, Layout, Spacing, themed } from '@/constants/theme';
 import { validateAvatarSize } from '@/utils/avatar';
+import { expiryLine } from '@/utils/membership-status';
 import { PROFILE_BACKDROP } from '@/constants/media';
 import { imageSource } from '@/constants/venue';
 import { useUserStore } from '../../store/userStore';
@@ -68,8 +69,8 @@ const MENU: MenuLink[] = [
   {
     href: '/profile/payment',
     icon: 'credit-card-outline',
-    label: 'Payment methods',
-    description: 'Cards and billing',
+    label: 'Plan & payments',
+    description: 'Your plan, renewal and how to pay',
   },
   {
     href: '/profile/notifications',
@@ -166,9 +167,7 @@ export default function ProfileScreen() {
 
   if (!user) return null;
 
-  const memberSince = user.membershipExpiry && user.membershipExpiry !== 'N/A'
-    ? user.membershipExpiry
-    : null;
+  const membershipLine = expiryLine(user.membershipExpiry);
 
   return (
     <Screen withTabInset>
@@ -252,9 +251,9 @@ export default function ProfileScreen() {
         </Card>
       </Animated.View>
 
-      {memberSince ? (
+      {membershipLine ? (
         <ThemedText type="caption" style={styles.renewal}>
-          Membership renews {memberSince}
+          Membership: {membershipLine}
         </ThemedText>
       ) : null}
 

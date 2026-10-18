@@ -1,5 +1,6 @@
+import { useEffect, useState } from 'react';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { StyleSheet, View, Pressable, Alert } from 'react-native';
+import { StyleSheet, View, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -8,42 +9,65 @@ import { ThemedText } from '@/components/themed-text';
 import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { IconChip } from '@/components/ui/icon-chip';
 import { Colors, Elevation, Layout, Spacing, themed } from '@/constants/theme';
 import { findPlanByName, formatInr } from '@/constants/membership';
+import { expiryBadge, expiryLine, expiryStatus } from '@/utils/membership-status';
+import { MembershipRequest, subscribeToMembershipRequest } from '../../services/membership';
 import { useUserStore } from '../../store/userStore';
 import { useContentStore } from '@/store/contentStore';
 
 /**
- * Placeholder billing data. There is no payments backend yet, so this screen
- * is presentational - every action explains that rather than pretending.
+ * Plan and payments. Payment is taken at the studio when staff approve a plan
+ * request in the admin app, so there are no cards or online charges here:
+ * the screen shows the member's real plan, any open request, and how to pay.
  */
-const SAMPLE_CARDS = [
-  { id: 'visa', brand: 'Visa', last4: '4242', expiry: '12/28', color: '#1a1f36', isDefault: true },
-  { id: 'mc', brand: 'Mastercard', last4: '5555', expiry: '08/27', color: '#f9a825', isDefault: false },
+const HOW_IT_WORKS: { icon: keyof typeof MaterialCommunityIcons.glyphMap; title: string; body: string }[] = [
+  {
+    icon: 'gesture-tap',
+    title: 'Choose a plan in the app',
+    body: 'Pick a membership or personal training plan. This sends a request to the team.',
+  },
+  {
+    icon: 'cash-register',
+    title: 'Pay at the front desk',
+    body: 'Cash, UPI or card at the studio. The team confirms your plan once it is paid.',
+  },
+  {
+    icon: 'check-decagram',
+    title: 'Your plan goes live',
+    body: 'Your plan and end date update here straight away.',
+  },
 ];
-
-const SAMPLE_TRANSACTIONS = [
-  { id: '1', date: 'Sep 1, 2026', desc: 'Monthly Pro Membership', amount: '$29.99', status: 'Paid' },
-  { id: '2', date: 'Aug 1, 2026', desc: 'Monthly Pro Membership', amount: '$29.99', status: 'Paid' },
-  { id: '3', date: 'Jul 1, 2026', desc: 'Monthly Pro Membership', amount: '$29.99', status: 'Paid' },
-];
-
-const comingSoon = (what: string) =>
-  Alert.alert('Coming soon', `${what} will be available in a future update.`);
 
 export default function PaymentScreen() {
   const { user } = useUserStore();
   const router = useRouter();
   const plans = useContentStore(s => s.plans);
-  const plan = findPlanByName(user?.membershipPlan, plans);
+  const [request, setRequest] = useState<MembershipRequest | null>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    return subscribeToMembershipRequest(
+      user.id,
+      setRequest,
+      error => console.error('Could not load membership request:', error),
+    );
+  }, [user]);
+
+  if (!user) return null;
+
+  const plan = findPlanByName(user.membershipPlan, plans);
+  const status = plan ? expiryStatus(user.membershipExpiry) : 'none';
+  const badge = expiryBadge(status);
+  const line = plan ? expiryLine(user.membershipExpiry) : null;
+  const pending = request?.status === 'pending' ? request : null;
 
   return (
     <Screen>
-      <ScreenHeader title="Payment methods" />
+      <ScreenHeader title="Plan & payments" />
 
-      {/* Active plan */}
+      {/* Current plan */}
       <Animated.View entering={FadeInDown.delay(60).springify()}>
         <LinearGradient
           colors={['#15173D', '#2A2D6B']}
@@ -52,110 +76,68 @@ export default function PaymentScreen() {
           style={[styles.planCard, Elevation.lg]}
         >
           <View style={styles.planHeader}>
-            <ThemedText type="label" style={{ color: Colors.onBrandSoft }}>Active plan</ThemedText>
-            <Badge label="Active" tone="success" />
+            <ThemedText type="label" style={{ color: Colors.onBrandSoft }}>Your plan</ThemedText>
+            {badge ? <Badge label={badge.label} tone={badge.tone} /> : null}
           </View>
 
           <ThemedText type="heading1" style={{ color: Colors.onBrand, marginTop: Spacing.sm }}>
-            {user?.membershipPlan || 'Basic Membership'}
+            {plan ? user.membershipPlan : 'No active plan'}
           </ThemedText>
           <ThemedText type="small" style={{ color: Colors.onBrandSoft, marginTop: Spacing.xs }}>
             {plan
-              ? `${formatInr(plan.priceInr)} every ${plan.months} month${plan.months === 1 ? '' : 's'}`
-              : 'No plan selected yet'}
+              ? `${formatInr(plan.priceInr)} for ${plan.months} month${plan.months === 1 ? '' : 's'}`
+              : 'Choose a plan to start training with us.'}
           </ThemedText>
+          {line ? (
+            <ThemedText type="small" style={{ color: Colors.onBrandSoft, marginTop: 2 }}>
+              {line}
+            </ThemedText>
+          ) : null}
 
           <Pressable
             onPress={() => router.push('/membership')}
             accessibilityRole="button"
-            accessibilityLabel="Change your membership plan"
+            accessibilityLabel={plan ? 'Renew or change your plan' : 'Choose a plan'}
             style={({ pressed }) => [styles.manageBtn, pressed && styles.pressed]}
           >
             <ThemedText type="smallBold" style={{ color: Colors.onBrand }}>
-              Change plan
+              {plan ? (status === 'expired' || status === 'expiring' ? 'Renew plan' : 'Change plan') : 'Choose a plan'}
             </ThemedText>
             <MaterialCommunityIcons name="chevron-right" size={16} color={Colors.onBrand} />
           </Pressable>
         </LinearGradient>
       </Animated.View>
 
-      {/* Saved cards */}
-      <Animated.View entering={FadeInDown.delay(120).springify()} style={styles.section}>
-        <ThemedText type="label" style={styles.sectionTitle}>Saved cards</ThemedText>
-
-        <View style={[styles.group, Elevation.sm]}>
-          {SAMPLE_CARDS.map((card, index) => (
-            <View key={card.id}>
-              {index > 0 ? <View style={styles.divider} /> : null}
-              <Pressable
-                onPress={() => comingSoon('Editing saved cards')}
-                accessibilityRole="button"
-                accessibilityLabel={`${card.brand} ending ${card.last4}${card.isDefault ? ', default card' : ''}`}
-                style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
-              >
-                <IconChip
-                  name="credit-card-outline"
-                  background={card.color}
-                  color="#ffffff"
-                />
-                <View style={styles.rowText}>
-                  <ThemedText type="defaultSemiBold" style={{ color: Colors.primary }}>
-                    {card.brand} ···· {card.last4}
-                  </ThemedText>
-                  <ThemedText type="caption" style={{ color: Colors.textMuted }}>
-                    Expires {card.expiry}
-                  </ThemedText>
-                </View>
-                {card.isDefault ? <Badge label="Default" tone="accent" /> : null}
-              </Pressable>
-            </View>
-          ))}
-
-          <View style={styles.divider} />
-
-          <Pressable
-            onPress={() => comingSoon('Adding payment methods')}
-            accessibilityRole="button"
-            accessibilityLabel="Add a new payment method"
-            style={({ pressed }) => [styles.addRow, pressed && styles.rowPressed]}
-          >
-            <MaterialCommunityIcons name="plus-circle-outline" size={22} color={Colors.accent} />
-            <ThemedText type="defaultSemiBold" style={{ color: Colors.accent }}>
-              Add payment method
+      {/* Open request, waiting for payment */}
+      {pending ? (
+        <Animated.View entering={FadeInDown.delay(100).springify()} style={styles.pending}>
+          <MaterialCommunityIcons name="clock-outline" size={20} color={Colors.expiringText} />
+          <View style={styles.rowText}>
+            <ThemedText type="defaultSemiBold" style={{ color: Colors.expiringText }}>
+              {pending.planName} · {formatInr(pending.priceInr)}
             </ThemedText>
-          </Pressable>
-        </View>
-      </Animated.View>
+            <ThemedText type="caption" style={{ color: Colors.expiringText }}>
+              Requested. Pay at the front desk and the team will confirm it.
+            </ThemedText>
+          </View>
+        </Animated.View>
+      ) : null}
 
-      {/* Billing history */}
-      <Animated.View entering={FadeInDown.delay(180).springify()} style={styles.section}>
-        <ThemedText type="label" style={styles.sectionTitle}>Billing history</ThemedText>
+      {/* How paying works */}
+      <Animated.View entering={FadeInDown.delay(140).springify()} style={styles.section}>
+        <ThemedText type="label" style={styles.sectionTitle}>How payment works</ThemedText>
 
         <View style={[styles.group, Elevation.sm]}>
-          {SAMPLE_TRANSACTIONS.map((tx, index) => (
-            <View key={tx.id}>
+          {HOW_IT_WORKS.map((step, index) => (
+            <View key={step.title}>
               {index > 0 ? <View style={styles.divider} /> : null}
-              <View
-                accessible
-                accessibilityLabel={`${tx.desc}, ${tx.date}, ${tx.amount}, ${tx.status}`}
-                style={styles.row}
-              >
-                <IconChip
-                  name="receipt-text-outline"
-                  background={Colors.primarySoft}
-                  color={Colors.textMuted}
-                />
+              <View style={styles.row} accessible accessibilityLabel={`${step.title}. ${step.body}`}>
+                <IconChip name={step.icon} background={Colors.primarySoft} color={Colors.accent} />
                 <View style={styles.rowText}>
-                  <ThemedText type="defaultSemiBold" style={{ color: Colors.primary }} numberOfLines={1}>
-                    {tx.desc}
-                  </ThemedText>
-                  <ThemedText type="caption" style={{ color: Colors.textMuted }}>{tx.date}</ThemedText>
-                </View>
-                <View style={styles.amount}>
                   <ThemedText type="defaultSemiBold" style={{ color: Colors.primary }}>
-                    {tx.amount}
+                    {step.title}
                   </ThemedText>
-                  <ThemedText type="caption" style={{ color: Colors.activeText }}>{tx.status}</ThemedText>
+                  <ThemedText type="caption" style={{ color: Colors.textMuted }}>{step.body}</ThemedText>
                 </View>
               </View>
             </View>
@@ -163,15 +145,8 @@ export default function PaymentScreen() {
         </View>
       </Animated.View>
 
-      <Button
-        label="Download invoices"
-        icon="download-outline"
-        variant="secondary"
-        onPress={() => comingSoon('Invoice downloads')}
-      />
-
       <ThemedText type="caption" style={styles.note}>
-        Card and billing details shown here are sample data. Payments are not yet connected.
+        PowerHouse never asks for card details in the app. Ask the front desk for a receipt for any payment.
       </ThemedText>
     </Screen>
   );
@@ -200,6 +175,15 @@ const styles = themed(() => StyleSheet.create({
     borderRadius: Layout.radius.full,
     backgroundColor: 'rgba(255,255,255,0.14)',
   },
+  pending: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+    padding: Spacing.lg,
+    marginBottom: Spacing.xl,
+    borderRadius: Layout.radius.lg,
+    backgroundColor: Colors.expiringBg,
+  },
   section: {
     marginBottom: Spacing.xl,
   },
@@ -222,24 +206,9 @@ const styles = themed(() => StyleSheet.create({
     padding: Spacing.lg,
     backgroundColor: Colors.surface,
   },
-  rowPressed: {
-    backgroundColor: Colors.background,
-  },
   rowText: {
     flex: 1,
     gap: 1,
-  },
-  amount: {
-    alignItems: 'flex-end',
-    gap: 1,
-  },
-  addRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.sm,
-    padding: Spacing.lg,
-    backgroundColor: Colors.surface,
   },
   divider: {
     height: 1,
