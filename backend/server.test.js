@@ -246,3 +246,57 @@ describe('GET /health', () => {
     expect(res.body.ok).toBe(true);
   });
 });
+
+describe('POST /ai/chat', () => {
+  const { setTokenVerifier } = require('./server');
+  const chat = (token, body) => {
+    const req = request(app).post('/ai/chat');
+    if (token) req.set('Authorization', 'Bearer ' + token);
+    return req.send(body);
+  };
+  const hello = { messages: [{ role: 'user', content: 'Plan me a workout' }] };
+  const realFetch = global.fetch;
+
+  beforeEach(() => {
+    process.env.OMNI_ROUTE_API_KEY = 'test-key';
+    setTokenVerifier(async token => (token === 'good-token' ? { uid: 'member-1' } : null));
+    global.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ choices: [] }) }));
+  });
+
+  afterAll(() => {
+    delete process.env.OMNI_ROUTE_API_KEY;
+    setTokenVerifier(null);
+    global.fetch = realFetch;
+  });
+
+  it('refuses callers who are not signed in, without touching the gateway', async () => {
+    await chat(null, hello).expect(401);
+    await chat('forged-token', hello).expect(401);
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it('forwards a signed-in member with the server-chosen model', async () => {
+    await chat('good-token', { ...hello, model: 'some-expensive-model' }).expect(200);
+    const sent = JSON.parse(global.fetch.mock.calls[0][1].body);
+    expect(sent.model).toBe('auto');
+    expect(sent.messages).toEqual(hello.messages);
+  });
+
+  it('rejects oversized or malformed conversations', async () => {
+    await chat('good-token', { messages: [] }).expect(400);
+    await chat('good-token', { messages: [{ role: 'user', content: 'x'.repeat(8001) }] }).expect(400);
+    await chat('good-token', { messages: [{ role: 'tool', content: 'hi' }] }).expect(400);
+    const many = Array.from({ length: 21 }, () => ({ role: 'user', content: 'hi' }));
+    await chat('good-token', { messages: many }).expect(400);
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it('reports a sign-in check outage as unavailable, not as success', async () => {
+    setTokenVerifier(async () => {
+      throw new Error('network down');
+    });
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    await chat('good-token', hello).expect(503);
+    errorSpy.mockRestore();
+  });
+});

@@ -157,6 +157,10 @@ setInterval(() => {
   for (const [key, record] of otpStore) {
     if (now > record.expiresAt) otpStore.delete(key);
   }
+  // Declared further down; the first sweep runs a minute after start-up.
+  for (const [key, entry] of tokenCache) {
+    if (now > entry.expiresAt) tokenCache.delete(key);
+  }
 }, 60 * 1000).unref();
 
 // ---------------------------------------------------------------------------
@@ -322,22 +326,105 @@ app.post(
   },
 );
 
+// ---------------------------------------------------------------------------
+// Member sign-in check for paid routes.
+//
+// The app sends the member's Firebase ID token as "Authorization: Bearer ...".
+// It is checked with Firebase Auth's accounts:lookup endpoint, which needs only
+// the project's public web API key (not a secret), so the backend needs no
+// service account. Verified tokens are cached briefly to save round trips.
+// ---------------------------------------------------------------------------
+
+// Public web API key of the Firebase project (also in src/services/firebaseConfig.ts).
+const FIREBASE_WEB_API_KEY =
+  process.env.FIREBASE_WEB_API_KEY || 'AIzaSyBxCuyZj93RpKgdhlO1133ug9ncXf90JL0';
+const TOKEN_CACHE_MS = 5 * 60 * 1000;
+const tokenCache = new Map(); // idToken -> { uid, expiresAt }
+
+async function lookupFirebaseUser(idToken) {
+  const response = await fetch(
+    'https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + FIREBASE_WEB_API_KEY,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idToken }),
+      signal: AbortSignal.timeout(10000),
+    },
+  );
+  if (!response.ok) return null;
+  const data = await response.json();
+  const user = data.users && data.users[0];
+  return user && !user.disabled ? { uid: user.localId } : null;
+}
+
+let verifyIdToken = lookupFirebaseUser;
+
+/** Test seam: replaces the Firebase lookup so tests never call Google. */
+function setTokenVerifier(next) {
+  verifyIdToken = next || lookupFirebaseUser;
+  tokenCache.clear();
+}
+
+async function requireMember(req, res, next) {
+  const header = req.get('authorization') || '';
+  const idToken = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+  if (!idToken) {
+    return res.status(401).json({ error: 'Sign in to use this feature.' });
+  }
+
+  const cached = tokenCache.get(idToken);
+  if (cached && cached.expiresAt > Date.now()) {
+    req.uid = cached.uid;
+    return next();
+  }
+
+  try {
+    const user = await verifyIdToken(idToken);
+    if (!user) return res.status(401).json({ error: 'Your session has expired. Sign in again.' });
+    tokenCache.set(idToken, { uid: user.uid, expiresAt: Date.now() + TOKEN_CACHE_MS });
+    req.uid = user.uid;
+    return next();
+  } catch (error) {
+    console.error('Token check failed', error);
+    return res.status(503).json({ error: 'Could not check your sign-in. Try again shortly.' });
+  }
+}
+
+// Cap what one request can cost: the model is chosen here, not by the caller.
+const AI_MODEL = process.env.OMNI_ROUTE_MODEL || 'auto';
+const AI_MAX_MESSAGES = 20;
+const AI_MAX_CHARS = 8000;
+const AI_ROLES = new Set(['system', 'user', 'assistant']);
+
+const validMessages = (messages) =>
+  Array.isArray(messages)
+  && messages.length > 0
+  && messages.length <= AI_MAX_MESSAGES
+  && messages.every(m =>
+    m && AI_ROLES.has(m.role) && typeof m.content === 'string' && m.content.length <= AI_MAX_CHARS);
+
 /**
- * AI proxy. The OmniRoute key stays on the server: anything shipped to the app
- * under EXPO_PUBLIC_* is readable by every user who installs it.
+ * AI proxy, for signed-in members only. The OmniRoute key stays on the server:
+ * anything shipped to the app under EXPO_PUBLIC_* is readable by every user.
  */
-app.post('/ai/chat', rateLimit(RATE_LIMITS.ai, clientIp), async (req, res) => {
+app.post(
+  '/ai/chat',
+  rateLimit(RATE_LIMITS.ai, clientIp),
+  requireMember,
+  rateLimit(RATE_LIMITS.ai, req => 'uid:' + req.uid),
+  async (req, res) => {
   const apiKey = process.env.OMNI_ROUTE_API_KEY;
   if (!apiKey) {
     return res.status(503).json({ error: 'AI is not configured on this server.' });
   }
 
-  const body = req.body || {};
-  const messages = body.messages;
-  const model = body.model || 'auto';
+  const messages = (req.body || {}).messages;
+  const model = AI_MODEL;
 
-  if (!Array.isArray(messages) || messages.length === 0) {
-    return res.status(400).json({ error: 'messages must be a non-empty array' });
+  if (!validMessages(messages)) {
+    return res.status(400).json({
+      error: 'messages must be 1-' + AI_MAX_MESSAGES + ' chat messages of at most ' + AI_MAX_CHARS + ' characters each',
+    });
   }
 
   const baseUrl = process.env.OMNI_ROUTE_BASE_URL || 'http://localhost:20128/v1';
@@ -363,7 +450,8 @@ app.post('/ai/chat', rateLimit(RATE_LIMITS.ai, clientIp), async (req, res) => {
     console.error('AI proxy error', error);
     res.status(502).json({ error: 'Could not reach the AI gateway.' });
   }
-});
+  },
+);
 
 // CORS rejections surface here rather than as an unhandled error.
 app.use((err, req, res, next) => {
@@ -391,6 +479,8 @@ module.exports = {
   app,
   setupMailer,
   setTransporter,
+  setTokenVerifier,
+  tokenCache,
   // Exported so a future privileged route can require proof of verification,
   // and so the OTP crypto can be tested without going over HTTP.
   verifyVerificationToken,

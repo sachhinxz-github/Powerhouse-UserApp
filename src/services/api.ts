@@ -1,6 +1,7 @@
-import axios from 'axios';
+import { create } from 'axios';
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
+import { auth } from './firebaseConfig';
 
 /**
  * Base URL of the PowerHouse backend (backend/server.js), which listens on
@@ -32,10 +33,18 @@ export const getBaseUrl = () => {
   return `http://${host}:${BACKEND_PORT}`;
 };
 
-export const api = axios.create({
+export const api = create({
   baseURL: getBaseUrl(),
   headers: {
     'Content-Type': 'application/json',
   },
   timeout: 10000, // 10 seconds
+});
+
+// Signed-in requests carry the member's Firebase ID token; the backend's paid
+// routes (AI) refuse anything without one. getIdToken() refreshes it when due.
+api.interceptors.request.use(async config => {
+  const token = await auth.currentUser?.getIdToken().catch(() => null);
+  if (token) config.headers.set('Authorization', `Bearer ${token}`);
+  return config;
 });
